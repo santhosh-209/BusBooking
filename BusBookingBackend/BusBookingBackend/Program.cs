@@ -1,30 +1,33 @@
 using BusBookingBackend.Data;
 using BusBookingBackend.Services;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.IdentityModel.Tokens;
-using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 
-var jwtKey = builder.Configuration["Jwt:Key"]
-    ?? throw new InvalidOperationException("Jwt:Key is missing. Set it with dotnet user-secrets.");
-
+// Add services to the container.
 builder.Services.AddControllers();
-builder.Services.AddDbContext<AppDbContext>(o =>
-    o.UseSqlServer(builder.Configuration.GetConnectionString("BusBookingConnection")));
-builder.Services.AddScoped<IBookingService, BookingService>();
-builder.Services.AddProblemDetails();
-builder.Services.AddCors(o => o.AddPolicy("angular", p =>
-    p.WithOrigins("http://localhost:4200").AllowAnyHeader().AllowAnyMethod()));
-builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-    .AddJwtBearer(o => o.TokenValidationParameters = new TokenValidationParameters
-    {
-        ValidIssuer = "BusBooking",
-        ValidAudience = "BusBooking",
-        IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey))
-    });
 builder.Services.AddAuthorization();
+
+builder.Services.AddDbContext<AppDbContext>(options =>
+    options.UseSqlServer(
+        builder.Configuration.GetConnectionString("BusBookingConnection"),
+        sql => sql.EnableRetryOnFailure(
+            maxRetryCount: 5,
+            maxRetryDelay: TimeSpan.FromSeconds(10),
+            errorNumbersToAdd: null)));
+
+builder.Services.AddCors(o =>
+{
+    o.AddPolicy("Angular", p =>
+    {
+        p.WithOrigins("http://localhost:4200")
+         .AllowAnyMethod()
+         .AllowAnyHeader();
+    });
+});
+
+builder.Services.AddScoped<IBusService, BusService>();
+builder.Services.AddScoped<IBookingService, BookingService>();   // your line
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
@@ -36,10 +39,9 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
-app.UseExceptionHandler();
+// Configure the HTTP request pipeline.
 app.UseHttpsRedirection();
-app.UseCors("angular");
-app.UseAuthentication();
+app.UseCors("Angular");
 app.UseAuthorization();
 app.MapControllers();
 
