@@ -1,0 +1,12 @@
+﻿using BusBookingBackend.DTOs.Search;
+
+
+namespace BusBookingBackend.Services;
+
+public interface IBusService
+{
+    Task<List<TripSearchResultDto>> SearchAsync(string source, string destination, DateTime date);
+    Task<TripDetailsDto> GetTripDetailsAsync(int tripId);
+    Task<int> AddBusAsync(CreateBusDto dto);
+    Task<int> AddTripAsync(CreateTripDto dto);
+}

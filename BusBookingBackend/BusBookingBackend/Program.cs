@@ -1,13 +1,20 @@
-using Microsoft.EntityFrameworkCore;
 using BusBookingBackend.Data;
+using BusBookingBackend.Services;
+using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
-
 builder.Services.AddControllers();
+builder.Services.AddAuthorization();
+
 builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("BusBookingConnection")));
+    options.UseSqlServer(
+        builder.Configuration.GetConnectionString("BusBookingConnection"),
+        sql => sql.EnableRetryOnFailure(
+            maxRetryCount: 5,
+            maxRetryDelay: TimeSpan.FromSeconds(10),
+            errorNumbersToAdd: null)));
 
 builder.Services.AddCors(o =>
 {
@@ -18,10 +25,20 @@ builder.Services.AddCors(o =>
          .AllowAnyHeader();
     });
 });
+
+builder.Services.AddScoped<IBusService, BusService>();
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen();
+
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
+if (app.Environment.IsDevelopment())
+{
+    app.UseSwagger();
+    app.UseSwaggerUI();
+}
 
+// Configure the HTTP request pipeline.
 app.UseHttpsRedirection();
 app.UseCors("Angular");
 app.UseAuthorization();
