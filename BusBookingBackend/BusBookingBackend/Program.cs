@@ -2,7 +2,6 @@ using BusBookingBackend.Data;
 using BusBookingBackend.Services;
 using Microsoft.EntityFrameworkCore;
 using BusBookingBackend.Repository;
-using BusBookingBackend.Services;
 using Microsoft.AspNetCore.Identity;
 using BusBookingBackend.Models;
 
@@ -39,6 +38,7 @@ builder.Services.AddCors(o =>
 });
 
 builder.Services.AddScoped<IBusService, BusService>();
+builder.Services.AddScoped<IBookingService, BookingService>();   // your line
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
@@ -54,6 +54,5 @@ if (app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 app.UseCors("Angular");
 app.UseAuthorization();
-
 app.MapControllers();
 app.Run();
