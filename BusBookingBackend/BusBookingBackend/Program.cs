@@ -1,13 +1,10 @@
 using BusBookingBackend.Data;
-<<<<<<< Updated upstream
 using BusBookingBackend.Services;
 using Microsoft.EntityFrameworkCore;
-=======
 using BusBookingBackend.Repository;
 using BusBookingBackend.Services;
 using Microsoft.AspNetCore.Identity;
 using BusBookingBackend.Models;
->>>>>>> Stashed changes
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -16,21 +13,19 @@ builder.Services.AddControllers();
 builder.Services.AddAuthorization();
 
 builder.Services.AddDbContext<AppDbContext>(options =>
-<<<<<<< Updated upstream
+
     options.UseSqlServer(
         builder.Configuration.GetConnectionString("BusBookingConnection"),
         sql => sql.EnableRetryOnFailure(
             maxRetryCount: 5,
             maxRetryDelay: TimeSpan.FromSeconds(10),
             errorNumbersToAdd: null)));
-=======
-    options.UseSqlServer(builder.Configuration.GetConnectionString("BusBookingConnection")));
 builder.Services.AddScoped<AuthRepository>();
 builder.Services.AddScoped<RegisterRepository>();
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<JwtTokenService>();
 builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
->>>>>>> Stashed changes
+
 
 builder.Services.AddCors(o =>
 {
@@ -38,7 +33,8 @@ builder.Services.AddCors(o =>
     {
         p.WithOrigins("http://localhost:4200")
          .AllowAnyMethod()
-         .AllowAnyHeader();
+         .AllowAnyHeader()
+         .AllowCredentials();
     });
 });
 
@@ -60,5 +56,4 @@ app.UseCors("Angular");
 app.UseAuthorization();
 
 app.MapControllers();
-
 app.Run();
