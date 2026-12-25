@@ -1,0 +1,163 @@
+<section class="hero">
+  <h1>Where to next?</h1>
+  <p>Fill any box, or leave all of them empty to browse every upcoming bus.</p>
+
+  <form class="search-form" (ngSubmit)="onSearch()">
+    <div class="field">
+      <label for="source">From</label>
+      <input id="source" name="source" list="sources" autocomplete="off" placeholder="Any city"
+             [ngModel]="source" (ngModelChange)="onSourceChange($event)" />
+    </div>
+
+    <button type="button" class="swap" (click)="swap()" title="Swap cities" aria-label="Swap cities">⇄</button>
+
+    <div class="field">
+      <label for="destination">To</label>
+      <input id="destination" name="destination" list="destinations" autocomplete="off" placeholder="Any city"
+             [ngModel]="destination" (ngModelChange)="onDestinationChange($event)" />
+    </div>
+
+    <div class="field">
+      <label for="date">Travel date</label>
+      <input id="date" name="date" type="date" [min]="today"
+             [ngModel]="date" (ngModelChange)="onDateChange($event)" />
+    </div>
+
+    <button type="submit" class="primary" [disabled]="loading()">
+      {{ loading() ? 'Searching...' : 'Search' }}
+    </button>
+  </form>
+
+  <div class="chips-row">
+    <span>Date:</span>
+    <button type="button" class="chip" [class.active]="isDate(null)" (click)="setDate(null)">Any date</button>
+    <button type="button" class="chip" [class.active]="isDate(0)" (click)="setDate(0)">Today</button>
+    <button type="button" class="chip" [class.active]="isDate(1)" (click)="setDate(1)">Tomorrow</button>
+    @if (hasQuery()) {
+      <button type="button" class="chip clear" (click)="clearAll()">✕ Clear search</button>
+    }
+  </div>
+</section>
+
+<datalist id="sources">
+  @for (c of sources(); track c) { <option [value]="c"></option> }
+</datalist>
+<datalist id="destinations">
+  @for (c of destinations(); track c) { <option [value]="c"></option> }
+</datalist>
+
+@if (error()) {
+  <p class="error">{{ error() }}</p>
+}
+
+@if (loading() && results().length === 0) {
+  <div class="skeleton"></div>
+  <div class="skeleton"></div>
+  <div class="skeleton"></div>
+}
+
+@if (results().length > 0) {
+  <section class="filters">
+    <div class="row">
+      <span class="label">Sort by</span>
+      <select [ngModel]="sortBy()" (ngModelChange)="sortBy.set($event)">
+        <option value="time">Departure time</option>
+        <option value="fare">Lowest fare</option>
+        <option value="seats">Most seats</option>
+      </select>
+
+      <label class="check">
+        <input type="checkbox" [checked]="onlyAvailable()" (change)="onlyAvailable.set($any($event.target).checked)" />
+        Seats available only
+      </label>
+
+      @if (activeFilters()) {
+        <button type="button" class="chip clear" (click)="resetFilters()">Reset filters</button>
+      }
+    </div>
+
+    <div class="row">
+      <span class="label">Bus type</span>
+      @for (type of busTypes(); track type) {
+        <button type="button" class="chip" [class.active]="typeFilter() === type" (click)="toggleType(type)">{{ type }}</button>
+      }
+    </div>
+
+    <div class="row">
+      <span class="label">Departure</span>
+      @for (b of bands; track b.key) {
+        <button type="button" class="chip" [class.active]="timeFilter() === b.key" (click)="toggleBand(b.key)">{{ b.label }}</button>
+      }
+    </div>
+
+    @if (fareMin() < fareMax()) {
+      <div class="row">
+        <span class="label">Max fare</span>
+        <input type="range" [min]="fareMin()" [max]="fareMax()" step="10"
+               [value]="maxFare() ?? fareMax()" (input)="maxFare.set(+$any($event.target).value)" />
+        <strong>{{ maxFare() ?? fareMax() | currency: 'INR' : 'symbol' : '1.0-0' }}</strong>
+      </div>
+    }
+  </section>
+
+  <h3 class="results-title">
+    @if (hasQuery()) {
+      {{ visibleResults().length }} bus(es): {{ source || 'Anywhere' }} → {{ destination || 'Anywhere' }}
+    } @else {
+      {{ visibleResults().length }} upcoming bus(es)
+    }
+  </h3>
+}
+
+@if (!loading() && !error() && results().length === 0) {
+  <div class="empty">
+    <p>No buses found for this search.</p>
+    <button type="button" class="primary" (click)="clearAll()">Show all buses</button>
+  </div>
+}
+
+@if (results().length > 0 && visibleResults().length === 0) {
+  <div class="empty">
+    <p>No bus matches these filters.</p>
+    <button type="button" class="primary" (click)="resetFilters()">Reset filters</button>
+  </div>
+}
+
+@for (t of visibleResults(); track t.tripId) {
+  <article class="card">
+    <div class="main">
+      <div class="top">
+        <h3>{{ t.busType }}</h3>
+        <span class="plate">{{ t.busNumber }}</span>
+        @if (t.availableSeats === 0) {
+          <span class="badge sold">Sold out</span>
+        } @else if (t.availableSeats <= 5) {
+          <span class="badge warn">Only {{ t.availableSeats }} left</span>
+        }
+      </div>
+
+      <div class="timeline">
+        <div class="stop">
+          <strong>{{ t.departureTime | date: 'hh:mm a' }}</strong>
+          <span>{{ t.source }}</span>
+          <small>{{ t.departureTime | date: 'EEE, dd MMM' }}</small>
+        </div>
+        <div class="line"><span>{{ duration(t) }}</span></div>
+        <div class="stop end">
+          <strong>{{ t.arrivalTime | date: 'hh:mm a' }}</strong>
+          <span>{{ t.destination }}</span>
+          <small>{{ t.arrivalTime | date: 'EEE, dd MMM' }}</small>
+        </div>
+      </div>
+
+      <div class="bar"><div class="fill" [class.high]="occupied(t) > 80" [style.width.%]="occupied(t)"></div></div>
+      <p class="seats-text">{{ t.availableSeats }} of {{ t.totalSeats }} seats available</p>
+    </div>
+
+    <div class="side">
+      <div class="fare">{{ t.fare | currency: 'INR' : 'symbol' : '1.0-0' }}</div>
+      <small>per seat</small>
+      <a class="primary" [routerLink]="['/trips', t.tripId]">View seats</a>
+    </div>
+  </article>
+}

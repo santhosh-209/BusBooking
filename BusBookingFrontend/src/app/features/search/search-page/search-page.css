@@ -1,0 +1,64 @@
+.hero { background: linear-gradient(135deg, #1a73e8, #4f9bff); color: #fff; padding: 28px 24px; border-radius: 14px; }
+.hero h1 { margin: 0 0 4px; font-size: 1.8rem; }
+.hero p { margin: 0 0 18px; opacity: 0.9; }
+
+.search-form { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; background: #fff; padding: 16px; border-radius: 10px; color: var(--text); }
+.field { display: flex; flex-direction: column; gap: 4px; flex: 1 1 150px; }
+.field label { font-size: 0.8rem; color: var(--muted); font-weight: 600; }
+.field input { padding: 10px; border: 1px solid var(--border); border-radius: 8px; }
+.field input:focus, select:focus { outline: 2px solid #9bbcf0; }
+.swap { background: #fff; color: var(--blue); border: 1px solid var(--border); border-radius: 50%; width: 40px; height: 40px; cursor: pointer; font-size: 1.1rem; }
+
+.chips-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 14px; }
+.chip { background: #fff; color: var(--text); border: 1px solid var(--border); padding: 5px 14px; border-radius: 999px; cursor: pointer; font-size: 0.85rem; }
+.chip:hover { border-color: var(--blue); }
+.chip.active { background: var(--blue); color: #fff; border-color: var(--blue); }
+.chip.clear { background: transparent; color: inherit; border-style: dashed; }
+.filters .chip.clear { color: var(--red); border-color: var(--red); }
+
+.filters { background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; margin-top: 18px; display: flex; flex-direction: column; gap: 12px; }
+.filters .row { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+.filters .label { font-size: 0.8rem; color: var(--muted); font-weight: 600; min-width: 72px; }
+.filters select { padding: 6px 10px; border: 1px solid var(--border); border-radius: 8px; }
+.check { display: flex; align-items: center; gap: 6px; font-size: 0.9rem; cursor: pointer; }
+
+.results-title { margin: 22px 0 0; }
+.error { color: var(--red); margin-top: 14px; }
+.empty { text-align: center; padding: 32px 16px; color: var(--muted); }
+
+.skeleton { height: 120px; border-radius: 12px; margin-top: 14px; background: linear-gradient(90deg, #eceff4 25%, #f7f8fb 50%, #eceff4 75%); background-size: 200% 100%; animation: shimmer 1.2s infinite; }
+@keyframes shimmer { to { background-position: -200% 0; } }
+
+.card { display: flex; justify-content: space-between; gap: 20px; background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px; margin-top: 14px; transition: box-shadow 0.2s, transform 0.2s; }
+.card:hover { box-shadow: 0 6px 18px rgba(0, 0, 0, 0.1); transform: translateY(-1px); }
+.main { flex: 1; min-width: 0; }
+.top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.top h3 { margin: 0; }
+.plate { color: var(--muted); font-size: 0.85rem; }
+.badge { font-size: 0.75rem; font-weight: 700; padding: 3px 10px; border-radius: 999px; }
+.badge.warn { background: #fff3e0; color: var(--orange); }
+.badge.sold { background: #fdecea; color: var(--red); }
+
+.timeline { display: flex; align-items: center; gap: 14px; margin: 14px 0 12px; }
+.stop { display: flex; flex-direction: column; }
+.stop strong { font-size: 1.3rem; }
+.stop span { font-weight: 600; }
+.stop small { color: var(--muted); }
+.stop.end { text-align: right; }
+.line { flex: 1; min-width: 50px; border-top: 2px dashed #c3cad6; text-align: center; position: relative; }
+.line span { position: relative; top: -11px; background: #fff; padding: 0 8px; font-size: 0.8rem; color: var(--muted); }
+
+.bar { height: 6px; background: #e8f5e9; border-radius: 3px; overflow: hidden; }
+.fill { height: 100%; background: var(--green); }
+.fill.high { background: var(--orange); }
+.seats-text { margin: 6px 0 0; font-size: 0.85rem; color: var(--muted); }
+
+.side { display: flex; flex-direction: column; align-items: flex-end; justify-content: center; gap: 4px; min-width: 120px; }
+.fare { font-size: 1.6rem; font-weight: 800; }
+.side small { color: var(--muted); margin-bottom: 6px; }
+
+@media (max-width: 650px) {
+  .card { flex-direction: column; }
+  .side { align-items: stretch; flex-direction: row; justify-content: space-between; align-items: center; }
+  .stop strong { font-size: 1.1rem; }
+}

@@ -1,1 +1,14 @@
 /* You can add global styles to this file, and also import other style files */
+:root {
+  --blue: #1a73e8; --blue-dark: #1558b0; --bg: #f4f6fb; --text: #1f2933;
+  --muted: #6b7280; --border: #e2e6ee; --green: #2e7d32; --orange: #e65100; --red: #c62828;
+}
+* { box-sizing: border-box; }
+body { margin: 0; font-family: 'Segoe UI', system-ui, -apple-system, Roboto, Arial, sans-serif; background: var(--bg); color: var(--text); }
+button, input, select { font: inherit; }
+.primary {
+  background: var(--blue); color: #fff; border: none; padding: 10px 20px; border-radius: 8px;
+  cursor: pointer; text-decoration: none; display: inline-block; font-weight: 600; text-align: center;
+}
+.primary:hover { background: var(--blue-dark); }
+.primary:disabled { background: #9bbcf0; cursor: not-allowed; }

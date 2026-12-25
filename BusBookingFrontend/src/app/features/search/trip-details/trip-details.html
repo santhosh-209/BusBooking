@@ -1,0 +1,89 @@
+<a routerLink="/search" class="back">← Back to search</a>
+
+@if (loading()) {
+  <div class="skeleton"></div>
+}
+
+@if (error()) {
+  <p class="error">{{ error() }}</p>
+}
+
+@if (trip(); as t) {
+  <section class="summary">
+    <div>
+      <span class="badge">{{ t.busType }}</span>
+      <h2>{{ t.source }} → {{ t.destination }}</h2>
+      <p class="muted">Bus {{ t.busNumber }}</p>
+    </div>
+
+    <div class="facts">
+      <div><small>Departure</small><strong>{{ t.departureTime | date: 'EEE, dd MMM, hh:mm a' }}</strong></div>
+      <div><small>Arrival</small><strong>{{ t.arrivalTime | date: 'EEE, dd MMM, hh:mm a' }}</strong></div>
+      <div><small>Duration</small><strong>{{ duration() }}</strong></div>
+      <div><small>Departs in</small><strong>{{ departsIn() }}</strong></div>
+      <div><small>Fare per seat</small><strong>{{ t.fare | currency: 'INR' : 'symbol' : '1.0-0' }}</strong></div>
+    </div>
+
+    <div class="occupancy">
+      <div class="bar"><div class="fill" [class.high]="occupied() > 80" [style.width.%]="occupied()"></div></div>
+      <small>{{ t.availableSeats }} of {{ t.totalSeats }} seats available</small>
+    </div>
+  </section>
+
+  <div class="layout">
+    <section class="bus">
+      <div class="legend">
+        <span><i class="dot free"></i> Available</span>
+        <span><i class="dot picked"></i> Selected</span>
+        <span><i class="dot booked"></i> Booked</span>
+      </div>
+
+      <div class="front">FRONT OF BUS</div>
+
+      <div class="seat-grid">
+        @for (s of t.seats; track s.seatId) {
+          <button type="button" class="seat"
+                  [class.booked]="s.isBooked"
+                  [class.selected]="isSelected(s.seatId)"
+                  [disabled]="s.isBooked"
+                  [title]="s.isBooked ? 'Booked' : 'Seat ' + s.seatNumber"
+                  (click)="toggle(s)">{{ s.seatNumber }}</button>
+        }
+      </div>
+    </section>
+
+    <aside class="panel">
+      <h3>Your selection</h3>
+
+      @if (t.availableSeats === 0) {
+        <p class="error">This bus is fully booked.</p>
+      } @else if (selectedSeats().length === 0) {
+        <p class="muted">Tap an available seat to select it. You can pick up to {{ maxSeats }} seats.</p>
+      } @else {
+        <div class="picked">
+          @for (s of selectedSeats(); track s.seatId) {
+            <span class="tag">Seat {{ s.seatNumber }}
+              <button type="button" (click)="toggle(s)" aria-label="Remove seat">×</button>
+            </span>
+          }
+        </div>
+
+        <div class="total-row">
+          <span>{{ selectedSeats().length }} × {{ t.fare | currency: 'INR' : 'symbol' : '1.0-0' }}</span>
+          <strong>{{ total() | currency: 'INR' : 'symbol' : '1.0-0' }}</strong>
+        </div>
+
+        <button type="button" class="primary wide" (click)="goToBooking()">Continue to booking</button>
+        <button type="button" class="link" (click)="clear()">Clear selection</button>
+      }
+
+      @if (notice()) {
+        <p class="notice">{{ notice() }}</p>
+      }
+
+      <button type="button" class="refresh" (click)="load(false)" [disabled]="refreshing()">
+        {{ refreshing() ? 'Refreshing...' : '↻ Refresh availability' }}
+      </button>
+    </aside>
+  </div>
+}

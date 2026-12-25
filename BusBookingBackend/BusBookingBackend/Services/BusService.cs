@@ -16,56 +16,95 @@ public class BusService : IBusService
         _logger = logger;
     }
 
-    public async Task<List<TripSearchResultDto>> SearchAsync(string source, string destination, DateTime date)
+    public async Task<List<TripSearchResultDto>> SearchAsync(string? source, string? destination, DateTime? date)
     {
-        if (string.IsNullOrWhiteSpace(source) || string.IsNullOrWhiteSpace(destination))
-            throw new ArgumentException("Source and destination are required.");
+        source = source?.Trim();
+        destination = destination?.Trim();
 
-        source = source.Trim();
-        destination = destination.Trim();
-
-        if (source.Equals(destination, StringComparison.OrdinalIgnoreCase))
+        if (!string.IsNullOrEmpty(source) && !string.IsNullOrEmpty(destination)
+            && source.Equals(destination, StringComparison.OrdinalIgnoreCase))
             throw new ArgumentException("Source and destination cannot be the same.");
 
-        if (date.Date < DateTime.Today)
+        if (date.HasValue && date.Value.Date < DateTime.Today)
             throw new ArgumentException("Travel date cannot be in the past.");
 
-        var start = date.Date;
-        var end = start.AddDays(1);
+        _logger.LogInformation("Searching buses. Source={Source} Destination={Destination} Date={Date}",
+            source, destination, date);
+
         var now = DateTime.Now;
+        var query = _db.Trips.AsNoTracking().Where(t => t.DepartureTime > now);   // hide buses that already left
 
-        _logger.LogInformation("Searching buses {Source} -> {Destination} on {Date}", source, destination, start);
+        // every filter is optional: only apply the ones the user filled in
+        if (!string.IsNullOrEmpty(source))
+            query = query.Where(t => t.Route!.Source.Contains(source));
+        if (!string.IsNullOrEmpty(destination))
+            query = query.Where(t => t.Route!.Destination.Contains(destination));
+        if (date.HasValue)
+        {
+            var start = date.Value.Date;
+            var end = start.AddDays(1);
+            query = query.Where(t => t.DepartureTime >= start && t.DepartureTime < end);
+        }
 
-        return await _db.Trips
-            .AsNoTracking()
-            .Where(t => t.Route.Source == source
-                     && t.Route.Destination == destination
-                     && t.DepartureTime >= start
-                     && t.DepartureTime < end
-                     && t.DepartureTime > now)          // hide buses that already left
+        return await query
             .OrderBy(t => t.DepartureTime)
+            .Take(100)
             .Select(t => new TripSearchResultDto
             {
                 TripId = t.Id,
-                BusNumber = t.Bus.BusNumber,
-                BusType = t.Bus.Type,
-                Source = t.Route.Source,
-                Destination = t.Route.Destination,
+                BusNumber = t.Bus!.BusNumber,
+                BusType = t.Bus!.Type,
+                Source = t.Route!.Source,
+                Destination = t.Route!.Destination,
                 DepartureTime = t.DepartureTime,
                 ArrivalTime = t.ArrivalTime,
                 Fare = t.Fare,
-                TotalSeats = t.Bus.Seats.Count,
-                AvailableSeats = t.Bus.Seats.Count
+                TotalSeats = t.Bus!.Seats.Count,
+                AvailableSeats = t.Bus!.Seats.Count
                     - _db.BookingSeats.Count(bs => bs.TripId == t.Id && bs.IsActive)
             })
             .ToListAsync();
+    }
+
+    public async Task<List<string>> GetSourcesAsync()
+    {
+        var now = DateTime.Now;
+        return await _db.Trips
+            .Where(t => t.DepartureTime > now)
+            .Select(t => t.Route!.Source)
+            .Distinct()
+            .OrderBy(x => x)
+            .ToListAsync();
+    }
+
+    public async Task<List<string>> GetDestinationsAsync(string? source)
+    {
+        var now = DateTime.Now;
+        var query = _db.Trips.Where(t => t.DepartureTime > now);
+        if (!string.IsNullOrWhiteSpace(source))
+        {
+            var s = source.Trim();
+            query = query.Where(t => t.Route!.Source == s);
+        }
+        return await query
+            .Select(t => t.Route!.Destination)
+            .Distinct()
+            .OrderBy(x => x)
+            .ToListAsync();
+    }
+
+    public async Task<List<string>> GetLocationsAsync()
+    {
+        var sources = _db.Routes.Select(r => r.Source);
+        var destinations = _db.Routes.Select(r => r.Destination);
+        return await sources.Union(destinations).OrderBy(x => x).ToListAsync();
     }
 
     public async Task<TripDetailsDto> GetTripDetailsAsync(int tripId)
     {
         var trip = await _db.Trips
             .AsNoTracking()
-            .Include(t => t.Bus).ThenInclude(b => b.Seats)
+            .Include(t => t.Bus).ThenInclude(b => b!.Seats)
             .Include(t => t.Route)
             .FirstOrDefaultAsync(t => t.Id == tripId)
             ?? throw new KeyNotFoundException($"Trip {tripId} was not found.");
@@ -75,7 +114,7 @@ public class BusService : IBusService
             .Select(bs => bs.SeatId)
             .ToListAsync();
 
-        var seats = trip.Bus.Seats
+        var seats = trip.Bus!.Seats
             .OrderBy(s => s.Id)
             .Select(s => new SeatDto
             {
@@ -88,10 +127,10 @@ public class BusService : IBusService
         return new TripDetailsDto
         {
             TripId = trip.Id,
-            BusNumber = trip.Bus.BusNumber,
-            BusType = trip.Bus.Type,
-            Source = trip.Route.Source,
-            Destination = trip.Route.Destination,
+            BusNumber = trip.Bus!.BusNumber,
+            BusType = trip.Bus!.Type,
+            Source = trip.Route!.Source,
+            Destination = trip.Route!.Destination,
             DepartureTime = trip.DepartureTime,
             ArrivalTime = trip.ArrivalTime,
             Fare = trip.Fare,
