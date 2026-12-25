@@ -1,36 +1,34 @@
 ﻿using BusBookingBackend.Models;
 using Microsoft.AspNetCore.Identity;
-using BusBookingBackend.DTOs;
+using BusBookingBackend.DTOs.UserDto;
 using BusBookingBackend.Repository;
 
 
 namespace BusBookingBackend.Services
 {
-    public class AuthService
+    public class UserService
     {
-        private readonly AuthRepository repository;
-        private readonly RegisterRepository registerRepository;
+        private readonly UserRepository userRepository;
         private readonly IPasswordHasher<User> passwordHasher;
         private readonly JwtTokenService jwtTokenService;
         private readonly IConfiguration configuration;
 
-        public AuthService(
-            AuthRepository repository,
-            RegisterRepository registerRepository,
+        public UserService(
+            UserRepository userRepository,
+            AdminRepository registerRepository,
             IPasswordHasher<User> passwordHasher,
             JwtTokenService jwtTokenService,
             IConfiguration configuration)
         {
-            this.repository = repository;
-            this.registerRepository = registerRepository;
+            this.userRepository = userRepository;
             this.passwordHasher = passwordHasher;
             this.jwtTokenService = jwtTokenService;
             this.configuration = configuration;
         }
 
-        public object? Login(LoginRequestDto request)
+        public object? Login(UserLoginRequestDto request)
         {
-            var user = repository.GetByEmail(request.Email.Trim());
+            var user = userRepository.GetByEmail(request.Email.Trim());
 
             if (user == null)
             {
@@ -111,7 +109,7 @@ namespace BusBookingBackend.Services
             };
         }
 
-        public string AddUser(RegisterRequestDto request)
+        public string AddUser(UserRegisterRequestDto request)
         {
             var user = new User
             {
@@ -124,10 +122,9 @@ namespace BusBookingBackend.Services
                 request.Password
             );
 
-            registerRepository.AddUser(user);
+            userRepository.AddUser(user);
 
             return "User added successfully";
         }
     }
 }
-

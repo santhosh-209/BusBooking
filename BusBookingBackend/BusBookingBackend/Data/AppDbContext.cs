@@ -10,12 +10,14 @@ public class AppDbContext : DbContext
     {
     }
     public DbSet<User> Users => Set<User>();
+    public DbSet<AdminUser> AdminUsers => Set<AdminUser>();
     public DbSet<BusRoute> Routes => Set<BusRoute>();
     public DbSet<Bus> Buses => Set<Bus>();
     public DbSet<Seat> Seats => Set<Seat>();
     public DbSet<Trip> Trips => Set<Trip>();
     public DbSet<Booking> Bookings => Set<Booking>();
     public DbSet<BookingSeat> BookingSeats => Set<BookingSeat>();
+
 
     protected override void OnModelCreating(ModelBuilder b)
     {

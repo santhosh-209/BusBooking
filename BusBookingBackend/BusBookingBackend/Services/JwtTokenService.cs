@@ -1,5 +1,4 @@
-﻿
-using BusBookingBackend.Models;
+﻿using BusBookingBackend.Models;
 using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
@@ -17,18 +16,19 @@ namespace BusBookingBackend.Services
             this.configuration = configuration;
         }
 
-        public string GenerateAccessToken(User user)
+        public string GenerateAccessToken(User user, string role = "User")
         {
             var claims = new[]
             {
                 new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
                 new Claim(ClaimTypes.Name, user.Name),
-                new Claim(ClaimTypes.Email, user.Email)
+                new Claim(ClaimTypes.Email, user.Email),
+                new Claim(ClaimTypes.Role, role)
             };
 
             var key = new SymmetricSecurityKey(
-    Encoding.UTF8.GetBytes(configuration["Jwt:Key"]!)
-);
+                Encoding.UTF8.GetBytes(configuration["Jwt:Key"]!)
+            );
 
             var credentials = new SigningCredentials(
                 key,

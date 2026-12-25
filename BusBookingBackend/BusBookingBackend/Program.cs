@@ -7,25 +7,38 @@ using BusBookingBackend.Models;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
+
+//Adding Controllers
 builder.Services.AddControllers();
 builder.Services.AddAuthorization();
 
-builder.Services.AddDbContext<AppDbContext>(options =>
+//Adding Services
+builder.Services.AddScoped<UserService>();
+builder.Services.AddScoped<AdminService>();
+builder.Services.AddScoped<JwtTokenService>();
+builder.Services.AddScoped<IBusService, BusService>();
+builder.Services.AddScoped<IBookingService, BookingService>();
 
+//Adding Repository
+builder.Services.AddScoped<UserRepository>();
+builder.Services.AddScoped<AdminRepository>();
+
+//Hashing Password
+builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
+builder.Services.AddScoped<IPasswordHasher<AdminUser>, PasswordHasher<AdminUser>>();
+
+
+//Connecting ASP and Database
+builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlServer(
         builder.Configuration.GetConnectionString("BusBookingConnection"),
         sql => sql.EnableRetryOnFailure(
             maxRetryCount: 5,
             maxRetryDelay: TimeSpan.FromSeconds(10),
             errorNumbersToAdd: null)));
-builder.Services.AddScoped<AuthRepository>();
-builder.Services.AddScoped<RegisterRepository>();
-builder.Services.AddScoped<AuthService>();
-builder.Services.AddScoped<JwtTokenService>();
-builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
 
 
+// Adding CORS
 builder.Services.AddCors(o =>
 {
     o.AddPolicy("Angular", p =>
@@ -36,9 +49,7 @@ builder.Services.AddCors(o =>
          .AllowCredentials();
     });
 });
-
-builder.Services.AddScoped<IBusService, BusService>();
-builder.Services.AddScoped<IBookingService, BookingService>();   // your line
+  
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
