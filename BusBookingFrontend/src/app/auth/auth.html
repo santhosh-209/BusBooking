@@ -2,100 +2,99 @@
   <div class="row justify-content-center">
     <div class="col-md-5">
 
-      @if (isLogin()) {
-        <!-- Login Card (Shown First) -->
-        <div class="card shadow-sm">
-          <div class="card-body p-4">
-            <h4 class="card-title text-center mb-4">Login</h4>
-            
-            <!-- Bootstrap Success Alert (Displays "login successful" from backend) -->
-            @if (success()) {
-                <div class="alert alert-success text-center" role="alert">
-                {{ success() }}
-                </div>
-            }
+      <!-- User / Admin toggle -->
+      <div class="btn-group w-100 mb-3">
+        <button type="button" class="btn"
+          [class.btn-secondary]="!isAdmin()" [class.btn-outline-secondary]="isAdmin()"
+          (click)="setRole(false)">User</button>
+        <button type="button" class="btn"
+          [class.btn-secondary]="isAdmin()" [class.btn-outline-secondary]="!isAdmin()"
+          (click)="setRole(true)">Admin</button>
+      </div>
 
-            <!-- Bootstrap Error Alert -->
-            @if (failed()) {
-                <div class="alert alert-danger text-center" role="alert">
-                {{ failed() }}
-                </div>
-            }
+      <div class="card shadow-sm">
+        <div class="card-body p-4">
 
+          <h4 class="card-title text-center mb-4">
+            {{ isAdmin() ? 'Admin' : 'User' }} {{ isLogin() ? 'Login' : 'Register' }}
+          </h4>
+
+          @if (success()) {
+            <div class="alert alert-success text-center" role="alert">{{ success() }}</div>
+          }
+          @if (failed()) {
+            <div class="alert alert-danger text-center" role="alert">{{ failed() }}</div>
+          }
+
+          @if (isLogin()) {
             <form>
               <div class="mb-3">
                 <label for="loginEmail" class="form-label">Email</label>
-                <input #email type="email" id="loginEmail" class="form-control" placeholder="Enter your email" required />
+                <input #email type="email" id="loginEmail" class="form-control" placeholder="Enter your email" />
               </div>
 
               <div class="mb-3">
                 <label for="loginPassword" class="form-label">Password</label>
-                <input #password type="password" id="loginPassword" class="form-control" placeholder="Enter your password" required />
+                <input #password type="password" id="loginPassword" class="form-control" placeholder="Enter your password" />
               </div>
 
               <div class="d-grid mt-4">
-                <button type="button" class="btn btn-primary" (click)="onLogin(email.value,password.value)">Login</button>
+                <button type="button" class="btn btn-primary"
+                  (click)="isAdmin() ? onAdminLogin(email.value, password.value) : onLogin(email.value, password.value)">
+                  Login
+                </button>
               </div>
 
-                  <div class="d-grid mt-3">
-        <button type="button"
-          class="btn btn-dark"
-          (click)="loginWithGitHub()">
-
-          <i class="bi bi-github me-2"></i>
-          Login with GitHub
-
-        </button>
-      </div>
               <div class="text-center mt-3">
                 <small class="text-muted">
-                  Don't have an account? 
+                  Don't have an account?
                   <a href="javascript:void(0)" (click)="toggleMode()" class="text-decoration-none">Register</a>
                 </small>
               </div>
             </form>
-          </div>
-        </div>
-      } @else {
-        <!-- Register Card (Shown Only When Clicked) -->
-        <div class="card shadow-sm">
-          <div class="card-body p-4">
-            <h4 class="card-title text-center mb-4">Register</h4>
-            
-            @if (failed()) {
-  <div class="alert alert-danger text-center">{{ failed() }}</div>
-}
+          } @else {
             <form>
               <div class="mb-3">
                 <label for="regUsername" class="form-label">Username</label>
-                <input #username type="text" id="regUsername" class="form-control" placeholder="Choose a username" required />
+                <input #username type="text" id="regUsername" class="form-control" placeholder="Choose a username" />
               </div>
 
               <div class="mb-3">
                 <label for="regEmail" class="form-label">Email</label>
-                <input #regEmail type="email" id="regEmail" class="form-control" placeholder="Enter your email" required />
+                <input #regEmail type="email" id="regEmail" class="form-control" placeholder="Enter your email" />
               </div>
 
               <div class="mb-3">
                 <label for="regPassword" class="form-label">Password</label>
-                <input #regPassword type="password" id="regPassword" class="form-control" placeholder="Create a password" required />
+                <input #regPassword type="password" id="regPassword" class="form-control" placeholder="Create a password" />
               </div>
 
+              @if (isAdmin()) {
+                <div class="mb-3">
+                  <label for="setupCode" class="form-label">Admin setup code</label>
+                  <input #code type="password" id="setupCode" class="form-control"
+                    placeholder="Enter the setup code" (input)="setupCode.set(code.value)" />
+                </div>
+              }
+
               <div class="d-grid mt-4">
-                <button type="button" class="btn btn-success" (click)="onRegister(username.value,regEmail.value,regPassword.value)">Register</button>
+                <button type="button" class="btn btn-success"
+                  (click)="isAdmin() ? onAdminRegister(username.value, regEmail.value, regPassword.value) : onRegister(username.value, regEmail.value, regPassword.value)">
+                  Register
+                </button>
               </div>
 
               <div class="text-center mt-3">
                 <small class="text-muted">
-                  Already have an account? 
+                  Already have an account?
                   <a href="javascript:void(0)" (click)="toggleMode()" class="text-decoration-none">Login</a>
                 </small>
               </div>
             </form>
-          </div>
-        </div>
-      }
+          }
 
+        </div>
+      </div>
     </div>
   </div>
 </div>
