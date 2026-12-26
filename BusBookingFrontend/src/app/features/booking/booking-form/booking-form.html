@@ -1,0 +1,72 @@
+<a [routerLink]="backLink()" class="back">← Back to seat selection</a>
+
+@if (loading()) {
+  <div class="skeleton"></div>
+}
+
+@if (error()) {
+  <section class="card">
+    <p class="error">{{ error() }}</p>
+    <a [routerLink]="backLink()" class="btn primary">Choose seats again</a>
+  </section>
+}
+
+@if (trip(); as t) {
+  @if (selectedSeats().length > 0) {
+    <h2 class="title">Passenger details</h2>
+
+    <div class="layout">
+      <div class="left">
+        <section class="card trip">
+          <span class="badge">{{ t.busType }}</span>
+          <h3>{{ t.source }} → {{ t.destination }}</h3>
+          <p class="muted">Bus {{ t.busNumber }}</p>
+          <div class="facts">
+            <div><small>Departure</small><strong>{{ t.departureTime | date: 'EEE, dd MMM, hh:mm a' }}</strong></div>
+            <div><small>Arrival</small><strong>{{ t.arrivalTime | date: 'EEE, dd MMM, hh:mm a' }}</strong></div>
+            <div><small>Fare per seat</small><strong>{{ t.fare | currency: 'INR' : 'symbol' : '1.0-0' }}</strong></div>
+          </div>
+        </section>
+
+        <section class="card">
+          <h3>Who is travelling?</h3>
+          <p class="muted">Enter one name for each seat, as it appears on the passenger's ID.</p>
+
+          @for (s of selectedSeats(); track s.seatId) {
+            <div class="passenger">
+              <span class="seat-tag">Seat {{ s.seatNumber }}</span>
+              <div class="field">
+                <label [for]="'name-' + s.seatId">Passenger name</label>
+                <input #nameBox [id]="'name-' + s.seatId" type="text" maxlength="100"
+                       autocomplete="off" placeholder="Full name"
+                       (input)="setName(s.seatId, nameBox.value)" />
+              </div>
+            </div>
+          }
+        </section>
+      </div>
+
+      <aside class="card summary">
+        <h3>Fare summary</h3>
+        <div class="row">
+          <span>{{ selectedSeats().length }} × {{ t.fare | currency: 'INR' : 'symbol' : '1.0-0' }}</span>
+          <strong class="total">{{ total() | currency: 'INR' : 'symbol' : '1.0-0' }}</strong>
+        </div>
+
+        @if (submitError()) {
+          <p class="error">{{ submitError() }}</p>
+        }
+        @if (needsLogin()) {
+          <a routerLink="/login" class="btn wide">Log in</a>
+        }
+
+        <button type="button" class="btn primary wide" [disabled]="!canSubmit()" (click)="submit()">
+          {{ submitting() ? 'Booking...' : 'Confirm booking' }}
+        </button>
+        @if (!canSubmit() && !submitting()) {
+          <p class="muted small">Enter a name for every seat to continue.</p>
+        }
+      </aside>
+    </div>
+  }
+}

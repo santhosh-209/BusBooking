@@ -1,3 +1,5 @@
-.navbar { background: #1a73e8; padding: 14px 24px; }
+.navbar { background: #1a73e8; padding: 14px 24px; display: flex; justify-content: space-between; align-items: center; }
 .brand { color: #fff; font-size: 1.3rem; font-weight: 700; text-decoration: none; }
+.nav-link { color: #fff; font-weight: 600; text-decoration: none; }
+.nav-link:hover { text-decoration: underline; }
 .container { max-width: 900px; margin: 24px auto; padding: 0 16px; }

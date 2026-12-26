@@ -1,0 +1,44 @@
+:host { display: block; }
+.error { color: var(--red, #d93025); }
+.skeleton { height: 200px; border-radius: 12px; background: linear-gradient(90deg, #eceff4 25%, #f7f8fb 50%, #eceff4 75%); background-size: 200% 100%; animation: shimmer 1.2s infinite; }
+@keyframes shimmer { to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+.message { background: #fff; border: 1px solid var(--border, #dfe3ea); border-radius: 12px; padding: 20px; }
+
+.headline { margin: 0 0 16px; color: var(--green, #2e7d32); }
+.headline.off { color: var(--red, #d93025); }
+
+/* The ticket is the one distinctive element: a main part and a stub split by a perforated edge. */
+.ticket { display: grid; grid-template-columns: 1fr 240px; background: #fff; border: 1px solid var(--border, #dfe3ea); border-radius: 14px; overflow: hidden; }
+.ticket.cancelled { opacity: 0.75; }
+.main { padding: 24px; }
+.stub { padding: 24px 20px; display: grid; gap: 14px; align-content: start; background: #f4f8ff; border-left: 2px dashed #b9c6da; }
+.ticket.cancelled .stub { background: #f5f5f5; }
+@media (max-width: 700px) {
+  .ticket { grid-template-columns: 1fr; }
+  .stub { border-left: none; border-top: 2px dashed #b9c6da; }
+}
+
+small { display: block; color: var(--muted, #5f6b7a); font-size: 0.8rem; }
+.route { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
+.route div { display: grid; gap: 2px; }
+.route strong { font-size: 1.5rem; }
+.route .time { font-weight: 700; }
+.arrow { font-size: 1.6rem; color: var(--blue, #1a73e8); }
+
+.passengers { width: 100%; margin-top: 24px; border-collapse: collapse; }
+.passengers th { text-align: left; font-size: 0.8rem; color: var(--muted, #5f6b7a); padding: 6px 0; border-bottom: 1px solid var(--border, #dfe3ea); }
+.passengers td { padding: 10px 0; border-bottom: 1px solid #eef1f5; }
+.passengers .seat { width: 80px; font-weight: 700; color: var(--blue, #1a73e8); }
+
+.stub strong { display: block; }
+.stub span { display: block; color: var(--muted, #5f6b7a); font-size: 0.9rem; }
+.id { font-size: 1.5rem; }
+.amount { font-size: 1.3rem; }
+
+.actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+.btn { display: inline-block; padding: 11px 18px; border-radius: 8px; border: 1px solid var(--border, #dfe3ea); background: #fff; color: inherit; font-weight: 600; text-decoration: none; }
+.btn.primary { background: var(--blue, #1a73e8); border-color: var(--blue, #1a73e8); color: #fff; }
+.btn:focus-visible { outline: 3px solid #bcd3fb; outline-offset: 2px; }
