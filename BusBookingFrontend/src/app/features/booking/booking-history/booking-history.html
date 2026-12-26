@@ -1,0 +1,68 @@
+<h2 class="title">My bookings</h2>
+
+@if (loading()) {
+  <div class="skeleton"></div>
+}
+
+@if (error()) {
+  <section class="card">
+    <p class="error">{{ error() }}</p>
+    @if (needsLogin()) {
+      <a routerLink="/login" class="btn primary">Log in</a>
+    }
+  </section>
+}
+
+@if (notice()) {
+  <p class="notice" role="status">{{ notice() }}</p>
+}
+@if (actionError()) {
+  <p class="error" role="alert">{{ actionError() }}</p>
+}
+
+@if (!loading() && !error() && bookings().length === 0) {
+  <section class="card empty">
+    <p>You have no bookings yet.</p>
+    <a routerLink="/search" class="btn primary">Search buses</a>
+  </section>
+}
+
+@for (b of bookings(); track b.id) {
+  <article class="card booking" [class.cancelled]="b.status === 'Cancelled'">
+    <header>
+      <div>
+        <h3>{{ b.source }} → {{ b.destination }}</h3>
+        <p class="muted">Booking #{{ b.id }}, bus {{ b.busNumber }} ({{ b.busType }})</p>
+      </div>
+      <span class="status" [class.ok]="b.status === 'Confirmed'" [class.off]="b.status === 'Cancelled'">{{ b.status }}</span>
+    </header>
+
+    <div class="facts">
+      <div><small>Departure</small><strong>{{ b.departureTime | date: 'EEE, dd MMM, hh:mm a' }}</strong></div>
+      <div><small>Arrival</small><strong>{{ b.arrivalTime | date: 'EEE, dd MMM, hh:mm a' }}</strong></div>
+      <div><small>Total</small><strong>{{ b.totalAmount | currency: 'INR' : 'symbol' : '1.0-0' }}</strong></div>
+    </div>
+
+    <div class="seats">
+      @for (s of b.seats; track s.seatId) {
+        <span class="tag">{{ s.seatNumber }}: {{ s.passengerName }}</span>
+      }
+    </div>
+
+    <div class="actions">
+      <a [routerLink]="['/booking-confirmation', b.id]" class="btn">View ticket</a>
+
+      @if (canCancel(b)) {
+        @if (confirmId() === b.id) {
+          <span class="ask">Cancel this booking?</span>
+          <button type="button" class="btn danger" [disabled]="cancellingId() === b.id" (click)="cancel(b)">
+            {{ cancellingId() === b.id ? 'Cancelling...' : 'Yes, cancel' }}
+          </button>
+          <button type="button" class="btn" [disabled]="cancellingId() === b.id" (click)="confirmId.set(null)">Keep booking</button>
+        } @else {
+          <button type="button" class="btn outline" (click)="confirmId.set(b.id)">Cancel booking</button>
+        }
+      }
+    </div>
+  </article>
+}

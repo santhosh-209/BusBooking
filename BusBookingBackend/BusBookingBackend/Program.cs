@@ -8,12 +8,14 @@ using BusBookingBackend.Repository;
 using Microsoft.AspNetCore.Identity;
 using BusBookingBackend.Models;
 
+
 var builder = WebApplication.CreateBuilder(args);
 
 
 //Adding Controllers
 builder.Services.AddControllers();
-builder.Services.AddAuthorization();
+//Adding Authorization
+
 
 //Adding Services
 builder.Services.AddScoped<UserService>();
@@ -53,7 +55,7 @@ builder.Services.AddCors(o =>
          .AllowCredentials();
     });
 });
-  
+
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
@@ -82,8 +84,8 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             }
         };
     });
-
-
+// ===== Auth: reads the JWT from the "accessToken" cookie =====
+builder.Services.AddAuthorization();
 
 var app = builder.Build();
 
@@ -96,6 +98,7 @@ if (app.Environment.IsDevelopment())
 // Configure the HTTP request pipeline.
 app.UseHttpsRedirection();
 app.UseCors("Angular");
+
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
