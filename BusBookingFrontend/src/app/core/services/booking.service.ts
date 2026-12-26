@@ -38,5 +38,5 @@ export function describeError(err: HttpErrorResponse): string {
     const first = Object.values(body.errors as Record<string, string[]>)[0];
     if (first?.length) return first[0];
   }
-  return body?.title ?? 'Something went wrong. Please try again.';
+    return body?.title ?? `Something went wrong (error ${err.status}). Please try again.`;
 }

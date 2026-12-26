@@ -1,7 +1,7 @@
-﻿using BusBookingBackend.Models;
-using Microsoft.AspNetCore.Identity;
-using BusBookingBackend.DTOs.UserDto;
+﻿using BusBookingBackend.DTOs.UserDto;
+using BusBookingBackend.Models;
 using BusBookingBackend.Repository;
+using Microsoft.AspNetCore.Identity;
 
 
 namespace BusBookingBackend.Services
@@ -12,18 +12,21 @@ namespace BusBookingBackend.Services
         private readonly IPasswordHasher<User> passwordHasher;
         private readonly JwtTokenService jwtTokenService;
         private readonly IConfiguration configuration;
+        private readonly INotificationService notifications;
 
         public UserService(
             UserRepository userRepository,
             AdminRepository registerRepository,
             IPasswordHasher<User> passwordHasher,
             JwtTokenService jwtTokenService,
-            IConfiguration configuration)
+            IConfiguration configuration,
+            INotificationService notifications)
         {
             this.userRepository = userRepository;
             this.passwordHasher = passwordHasher;
             this.jwtTokenService = jwtTokenService;
             this.configuration = configuration;
+            this.notifications = notifications;
         }
 
         public object? Login(UserLoginRequestDto request)
@@ -109,7 +112,8 @@ namespace BusBookingBackend.Services
             };
         }
 
-        public string AddUser(UserRegisterRequestDto request)
+        // Now async (was AddUser) so the welcome email can be sent after the user is saved.
+        public async Task<string> AddUserAsync(UserRegisterRequestDto request)
         {
             var user = new User
             {
@@ -123,6 +127,10 @@ namespace BusBookingBackend.Services
             );
 
             userRepository.AddUser(user);
+
+            // Only reached when the user was saved. This call never throws,
+            // so an email problem cannot break registration.
+            await notifications.SendRegistrationAsync(user.Name, user.Email);
 
             return "User added successfully";
         }

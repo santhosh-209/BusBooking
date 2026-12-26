@@ -44,7 +44,7 @@ namespace BusBookingBackend.Controllers
 
             if (token == null)
             {
-                return Unauthorized(new{ message = "Invalid Email and Password" });
+                return Unauthorized(new { message = "Invalid Email and Password" });
             }
 
             // Access Token Cookie
@@ -84,11 +84,11 @@ namespace BusBookingBackend.Controllers
         }
 
         [HttpPost("register")]
-        public IActionResult Register(UserRegisterRequestDto req)
+        public async Task<IActionResult> Register(UserRegisterRequestDto req)
         {
             try
             {
-                var result = userService.AddUser(req);
+                var result = await userService.AddUserAsync(req);
 
                 return Ok(new
                 {

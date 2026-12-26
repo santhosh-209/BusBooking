@@ -12,12 +12,15 @@
     }
   </section>
 }
+<!-- email -->
 
 @if (booking(); as b) {
   <h2 class="headline" [class.off]="b.status !== 'Confirmed'">
     {{ b.status === 'Confirmed' ? 'Your seats are booked' : 'This booking was cancelled' }}
   </h2>
-
+  @if (b.status === 'Confirmed') {
+    <p class="mail-note">A confirmation email is on its way to your registered email address.</p>
+  }
   <article class="ticket" [class.cancelled]="b.status !== 'Confirmed'">
     <div class="main">
       <div class="route">

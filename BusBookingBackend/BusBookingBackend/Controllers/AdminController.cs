@@ -5,7 +5,7 @@ using BusBookingBackend.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace BusBookingBackEnd.Controllers;
+namespace BusBookingBackend.Controllers;
 
 [ApiController]
 [Route("api/admin")]

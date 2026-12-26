@@ -6,7 +6,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BusBookingBackend.Services;
 
-public class BookingService(AppDbContext db, ILogger<BookingService> logger) : IBookingService
+public class BookingService(AppDbContext db, INotificationService notifications, ILogger<BookingService> logger)
+    : IBookingService
 {
     private const string Confirmed = "Confirmed";
     private const string Cancelled = "Cancelled";
@@ -80,9 +81,9 @@ public class BookingService(AppDbContext db, ILogger<BookingService> logger) : I
         logger.LogInformation("Booking {BookingId} created by user {UserId} for trip {TripId} ({SeatCount} seats)",
             booking.Id, userId, trip.Id, seats.Count);
 
-        // TODO: send the booking confirmation email (IEmailService from Member 1).
-
-        return await GetBookingAsync(userId, booking.Id);
+        var result = await GetBookingAsync(userId, booking.Id);
+        await notifications.SendBookingConfirmationAsync(userId, result);   // never throws
+        return result;
     }
 
     public async Task<BookingResponseDto> CancelTicketAsync(int userId, int bookingId)
@@ -107,9 +108,9 @@ public class BookingService(AppDbContext db, ILogger<BookingService> logger) : I
         await db.SaveChangesAsync();
         logger.LogInformation("Booking {BookingId} cancelled by user {UserId}", booking.Id, userId);
 
-        // TODO: send the cancellation email (IEmailService from Member 1).
-
-        return await GetBookingAsync(userId, booking.Id);
+        var result = await GetBookingAsync(userId, booking.Id);
+        await notifications.SendBookingCancellationAsync(userId, result);   // never throws
+        return result;
     }
 
     public async Task<List<BookingResponseDto>> GetMyBookingsAsync(int userId)

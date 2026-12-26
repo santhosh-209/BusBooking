@@ -42,3 +42,5 @@ small { display: block; color: var(--muted, #5f6b7a); font-size: 0.8rem; }
 .btn { display: inline-block; padding: 11px 18px; border-radius: 8px; border: 1px solid var(--border, #dfe3ea); background: #fff; color: inherit; font-weight: 600; text-decoration: none; }
 .btn.primary { background: var(--blue, #1a73e8); border-color: var(--blue, #1a73e8); color: #fff; }
 .btn:focus-visible { outline: 3px solid #bcd3fb; outline-offset: 2px; }
+
+.mail-note { margin: -8px 0 16px; color: var(--muted, #5f6b7a); }
