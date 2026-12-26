@@ -1,3 +1,4 @@
+import { AuthService } from '../core/services/auth.service'; 
 import { Component, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
@@ -11,6 +12,8 @@ import { Router } from '@angular/router';
 export class Auth {
 
   private router = inject(Router);
+
+  private authService = inject(AuthService);  
 
   protected readonly http = inject(HttpClient);
 
@@ -59,7 +62,7 @@ export class Auth {
       { withCredentials: true }
     ).subscribe({
 
-      next: () => this.router.navigate(['/search']),
+      next: () => this.authService.refresh().subscribe(() => this.router.navigate(['/search'])),
 
       error: err => {
         this.failed.set(
@@ -106,6 +109,7 @@ export class Auth {
     ).subscribe({
       next: () => {
         // this.router.navigate(['/admin/add-bus']);
+        this.authService.refresh().subscribe();
         console.log('Admin login successfully.');
       },
       error: err => {
