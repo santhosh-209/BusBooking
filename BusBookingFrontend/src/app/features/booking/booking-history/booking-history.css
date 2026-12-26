@@ -1,0 +1,33 @@
+:host { display: block; }
+.title { margin: 0 0 14px; }
+.muted { color: var(--muted, #5f6b7a); margin: 0; }
+.error { color: var(--red, #d93025); }
+.notice { background: #e8f5e9; color: var(--green, #2e7d32); border-radius: 8px; padding: 10px 14px; }
+.skeleton { height: 140px; border-radius: 12px; background: linear-gradient(90deg, #eceff4 25%, #f7f8fb 50%, #eceff4 75%); background-size: 200% 100%; animation: shimmer 1.2s infinite; }
+@keyframes shimmer { to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }
+
+.card { background: #fff; border: 1px solid var(--border, #dfe3ea); border-radius: 12px; padding: 18px 20px; margin-bottom: 14px; }
+.empty { text-align: center; }
+.booking header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.booking h3 { margin: 0 0 2px; }
+.booking.cancelled { background: #fafafa; }
+.booking.cancelled h3 { text-decoration: line-through; color: var(--muted, #5f6b7a); }
+
+.status { padding: 3px 12px; border-radius: 999px; font-size: 0.8rem; font-weight: 700; }
+.status.ok { background: #e8f5e9; color: var(--green, #2e7d32); }
+.status.off { background: #fdecea; color: var(--red, #d93025); }
+
+.facts { display: flex; flex-wrap: wrap; gap: 12px 28px; margin: 14px 0; }
+.facts small { display: block; color: var(--muted, #5f6b7a); font-size: 0.8rem; }
+.seats { display: flex; flex-wrap: wrap; gap: 8px; }
+.tag { background: #e8f0fe; color: var(--blue, #1a73e8); border-radius: 999px; padding: 4px 12px; font-weight: 600; font-size: 0.85rem; }
+
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 16px; }
+.ask { font-weight: 600; }
+.btn { display: inline-block; padding: 9px 16px; border-radius: 8px; border: 1px solid var(--border, #dfe3ea); background: #fff; color: inherit; font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; }
+.btn.primary { background: var(--blue, #1a73e8); border-color: var(--blue, #1a73e8); color: #fff; }
+.btn.outline { color: var(--red, #d93025); border-color: var(--red, #d93025); }
+.btn.danger { background: var(--red, #d93025); border-color: var(--red, #d93025); color: #fff; }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn:focus-visible { outline: 3px solid #bcd3fb; outline-offset: 2px; }

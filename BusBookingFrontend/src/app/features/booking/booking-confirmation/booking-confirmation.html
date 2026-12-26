@@ -1,0 +1,63 @@
+@if (loading()) {
+  <div class="skeleton"></div>
+}
+
+@if (error()) {
+  <section class="message">
+    <p class="error">{{ error() }}</p>
+    @if (needsLogin()) {
+      <a routerLink="/login" class="btn primary">Log in</a>
+    } @else {
+      <a routerLink="/my-bookings" class="btn">My bookings</a>
+    }
+  </section>
+}
+
+@if (booking(); as b) {
+  <h2 class="headline" [class.off]="b.status !== 'Confirmed'">
+    {{ b.status === 'Confirmed' ? 'Your seats are booked' : 'This booking was cancelled' }}
+  </h2>
+
+  <article class="ticket" [class.cancelled]="b.status !== 'Confirmed'">
+    <div class="main">
+      <div class="route">
+        <div>
+          <small>From</small>
+          <strong>{{ b.source }}</strong>
+          <span>{{ b.departureTime | date: 'EEE, dd MMM yyyy' }}</span>
+          <span class="time">{{ b.departureTime | date: 'hh:mm a' }}</span>
+        </div>
+        <div class="arrow" aria-hidden="true">→</div>
+        <div>
+          <small>To</small>
+          <strong>{{ b.destination }}</strong>
+          <span>{{ b.arrivalTime | date: 'EEE, dd MMM yyyy' }}</span>
+          <span class="time">{{ b.arrivalTime | date: 'hh:mm a' }}</span>
+        </div>
+      </div>
+
+      <table class="passengers">
+        <caption class="sr-only">Passengers and seats</caption>
+        <thead><tr><th>Seat</th><th>Passenger</th></tr></thead>
+        <tbody>
+          @for (s of b.seats; track s.seatId) {
+            <tr><td class="seat">{{ s.seatNumber }}</td><td>{{ s.passengerName }}</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <div class="stub">
+      <div><small>Booking ID</small><strong class="id">#{{ b.id }}</strong></div>
+      <div><small>Bus</small><strong>{{ b.busNumber }}</strong><span>{{ b.busType }}</span></div>
+      <div><small>Status</small><strong>{{ b.status }}</strong></div>
+      <div><small>Total paid</small><strong class="amount">{{ b.totalAmount | currency: 'INR' : 'symbol' : '1.0-0' }}</strong></div>
+      <div><small>Booked on</small><span>{{ b.bookedAt | date: 'dd MMM yyyy, hh:mm a' }}</span></div>
+    </div>
+  </article>
+
+  <div class="actions">
+    <a routerLink="/my-bookings" class="btn primary">My bookings</a>
+    <a routerLink="/search" class="btn">Book another trip</a>
+  </div>
+}

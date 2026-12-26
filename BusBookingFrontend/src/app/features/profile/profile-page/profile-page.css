@@ -1,0 +1,67 @@
+/* All class names start with "pf-" so they never clash with Bootstrap. */
+.pf-hero { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; padding: 24px; border-radius: 14px; color: #fff; background: linear-gradient(135deg, #1a73e8, #4f9bff); }
+.pf-avatar { width: 72px; height: 72px; border-radius: 50%; background: rgba(255, 255, 255, 0.22); border: 2px solid rgba(255, 255, 255, 0.7); display: flex; align-items: center; justify-content: center; font-size: 1.6rem; font-weight: 800; }
+.pf-id { flex: 1; min-width: 200px; }
+.pf-id h1 { margin: 0; font-size: 1.5rem; }
+.pf-id p { margin: 2px 0 8px; opacity: 0.9; word-break: break-all; }
+.pf-role { background: rgba(255, 255, 255, 0.2); padding: 3px 12px; border-radius: 999px; font-size: 0.8rem; font-weight: 600; }
+.pf-cta { background: #fff; color: #1a73e8; padding: 10px 20px; border-radius: 8px; font-weight: 700; text-decoration: none; }
+.pf-cta.dark { background: #1a73e8; color: #fff; display: inline-block; }
+
+.pf-tabs { display: flex; gap: 6px; margin: 18px 0 4px; border-bottom: 1px solid var(--border); }
+.pf-tabs button { background: none; border: none; padding: 10px 16px; cursor: pointer; color: var(--muted); font-weight: 600; border-bottom: 3px solid transparent; }
+.pf-tabs button.active { color: var(--blue); border-bottom-color: var(--blue); }
+
+.pf-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-top: 16px; }
+.pf-stat { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+.pf-stat strong { display: block; font-size: 1.6rem; }
+.pf-stat span { color: var(--muted); font-size: 0.85rem; }
+.pf-stat.up strong { color: var(--blue); }
+.pf-stat.cancel strong { color: var(--red); }
+.pf-stat.money strong { color: var(--green); }
+
+.pf-panel { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px; margin-top: 16px; }
+.pf-panel h2 { font-size: 1.1rem; margin: 0 0 10px; }
+.pf-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.pf-head h2 { margin: 0 0 10px; }
+.pf-muted { color: var(--muted); font-size: 0.9rem; }
+.pf-error { color: var(--red); margin-top: 16px; }
+.pf-bad { color: var(--red); }
+.pf-link { color: var(--blue); font-weight: 600; text-decoration: none; }
+
+.pf-next { border-left: 5px solid var(--blue); }
+.pf-pill { background: #e8f0fe; color: var(--blue); padding: 4px 12px; border-radius: 999px; font-weight: 700; font-size: 0.85rem; }
+.pf-route { display: flex; align-items: center; gap: 12px; font-size: 1.3rem; margin-bottom: 6px; flex-wrap: wrap; }
+.pf-arrow { color: var(--muted); }
+.pf-seats { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 12px; }
+.pf-seat { background: #e8f5e9; border: 1px solid var(--green); color: var(--green); border-radius: 6px; padding: 3px 10px; font-weight: 600; font-size: 0.85rem; }
+.pf-empty { text-align: center; padding: 28px 20px; }
+
+.pf-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--border); }
+.pf-row:first-of-type { border-top: none; }
+.pf-row small { display: block; color: var(--muted); }
+.pf-right { text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.pf-status { font-size: 0.75rem; font-weight: 700; padding: 2px 10px; border-radius: 999px; }
+.pf-status.up { background: #e8f0fe; color: var(--blue); }
+.pf-status.done { background: #e8f5e9; color: var(--green); }
+.pf-status.cancel { background: #fdecea; color: var(--red); }
+
+.pf-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.pf-chip { background: #fff; border: 1px solid var(--border); border-radius: 999px; padding: 6px 16px; cursor: pointer; }
+.pf-chip:hover { border-color: var(--blue); color: var(--blue); }
+
+.pf-meter { height: 6px; background: #eceff4; border-radius: 3px; overflow: hidden; margin-top: 8px; }
+.pf-meter-fill { height: 100%; transition: width 0.2s; }
+.pf-meter-fill.weak { background: var(--red); }
+.pf-meter-fill.fair { background: var(--orange); }
+.pf-meter-fill.good { background: #7cb342; }
+.pf-meter-fill.strong { background: var(--green); }
+
+.pf-skeleton { height: 110px; border-radius: 12px; margin-top: 16px; background: linear-gradient(90deg, #eceff4 25%, #f7f8fb 50%, #eceff4 75%); background-size: 200% 100%; animation: pf-shimmer 1.2s infinite; }
+@keyframes pf-shimmer { to { background-position: -200% 0; } }
+
+@media (max-width: 600px) {
+  .pf-hero { padding: 18px; }
+  .pf-row { flex-direction: column; align-items: flex-start; }
+  .pf-right { align-items: flex-start; text-align: left; }
+}
