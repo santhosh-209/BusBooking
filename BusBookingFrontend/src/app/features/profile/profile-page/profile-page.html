@@ -1,0 +1,194 @@
+@if (auth.user(); as u) {
+  <!-- ===== Header ===== -->
+  <section class="pf-hero">
+    <div class="pf-avatar">{{ auth.initials() }}</div>
+    <div class="pf-id">
+      <h1>{{ u.name }}</h1>
+      <p>{{ u.email }}</p>
+      <span class="pf-role">{{ auth.isAdmin() ? 'Administrator' : 'Customer' }}</span>
+    </div>
+    @if (!auth.isAdmin()) {
+      <a class="pf-cta" routerLink="/search">Book a bus</a>
+    }
+  </section>
+
+  @if (auth.isAdmin()) {
+    <section class="pf-panel">
+      <h2>Administrator account</h2>
+      <p class="pf-muted">Booking history and travel statistics belong to customer accounts. Admin tools will appear here.</p>
+      <button type="button" class="btn btn-outline-danger" (click)="logout()">Log out</button>
+    </section>
+  } @else {
+    <!-- ===== Tabs ===== -->
+    <div class="pf-tabs" role="tablist">
+      <button type="button" role="tab" [class.active]="tab() === 'overview'" (click)="setTab('overview')">Overview</button>
+      <button type="button" role="tab" [class.active]="tab() === 'settings'" (click)="setTab('settings')">Account settings</button>
+    </div>
+
+    @if (tab() === 'overview') {
+      @if (loading()) {
+        <div class="pf-skeleton"></div>
+        <div class="pf-skeleton"></div>
+      }
+
+      @if (error()) {
+        <p class="pf-error">{{ error() }}</p>
+      }
+
+      @if (summary(); as s) {
+        <!-- ===== Stats ===== -->
+        <section class="pf-stats">
+          <div class="pf-stat"><strong>{{ s.stats.totalBookings }}</strong><span>Total bookings</span></div>
+          <div class="pf-stat up"><strong>{{ s.stats.upcomingTrips }}</strong><span>Upcoming trips</span></div>
+          <div class="pf-stat"><strong>{{ s.stats.completedTrips }}</strong><span>Completed trips</span></div>
+          <div class="pf-stat cancel"><strong>{{ s.stats.cancelledBookings }}</strong><span>Cancelled</span></div>
+          <div class="pf-stat"><strong>{{ s.stats.seatsBooked }}</strong><span>Seats booked</span></div>
+          <div class="pf-stat money"><strong>{{ s.stats.totalSpent | currency: 'INR' : 'symbol' : '1.0-0' }}</strong><span>Total spent</span></div>
+        </section>
+
+        <!-- ===== Next trip ===== -->
+        @if (s.nextTrip; as t) {
+          <section class="pf-panel pf-next">
+            <div class="pf-head">
+              <h2>Your next trip</h2>
+              <span class="pf-pill">{{ departsIn(t.departureTime) }}</span>
+            </div>
+            <div class="pf-route">
+              <strong>{{ t.source }}</strong><span class="pf-arrow">→</span><strong>{{ t.destination }}</strong>
+            </div>
+            <p class="pf-muted">
+              Departs {{ t.departureTime | date: 'EEE, dd MMM yyyy, hh:mm a' }}
+              · Arrives {{ t.arrivalTime | date: 'EEE, dd MMM, hh:mm a' }}
+            </p>
+            <p class="pf-muted">{{ t.busType }} ({{ t.busNumber }})</p>
+            <div class="pf-seats">
+              @for (n of t.seatNumbers; track n) {
+                <span class="pf-seat">Seat {{ n }}</span>
+              }
+            </div>
+            <a class="pf-link" [routerLink]="['/trips', t.tripId]">View bus details</a>
+          </section>
+        } @else {
+          <section class="pf-panel pf-empty">
+            <h2>No upcoming trips</h2>
+            <p class="pf-muted">When you book a bus, your next journey shows up here.</p>
+            <a class="pf-cta dark" routerLink="/search">Find a bus</a>
+          </section>
+        }
+
+        <!-- ===== Recent bookings ===== -->
+        <section class="pf-panel">
+          <div class="pf-head"><h2>Recent bookings</h2></div>
+
+          @if (s.recentBookings.length === 0) {
+            <p class="pf-muted">You have not booked any tickets yet.</p>
+          }
+
+          @for (b of s.recentBookings; track b.bookingId) {
+            <div class="pf-row">
+              <div>
+                <strong>{{ b.source }} → {{ b.destination }}</strong>
+                <small>{{ b.departureTime | date: 'dd MMM yyyy, hh:mm a' }} · {{ b.seatCount }} seat(s)</small>
+              </div>
+              <div class="pf-right">
+                <strong>{{ b.totalAmount | currency: 'INR' : 'symbol' : '1.0-0' }}</strong>
+                <span class="pf-status"
+                      [class.up]="b.status === 'Upcoming'"
+                      [class.done]="b.status === 'Completed'"
+                      [class.cancel]="b.status === 'Cancelled'">{{ b.status }}</span>
+              </div>
+            </div>
+          }
+        </section>
+
+        <!-- ===== Favourite routes ===== -->
+        @if (s.topRoutes.length > 0) {
+          <section class="pf-panel">
+            <div class="pf-head"><h2>Your favourite routes</h2></div>
+            <p class="pf-muted">Tap a route to search it again.</p>
+            <div class="pf-chips">
+              @for (r of s.topRoutes; track r.source + r.destination) {
+                <button type="button" class="pf-chip" (click)="searchRoute(r.source, r.destination)">
+                  {{ r.source }} → {{ r.destination }} · {{ r.count }}×
+                </button>
+              }
+            </div>
+          </section>
+        }
+      }
+    } @else {
+      <!-- ===== Settings ===== -->
+      <section class="pf-panel">
+        <h2>Account details</h2>
+        <form (ngSubmit)="saveName()" autocomplete="off">
+          <label for="pfName" class="form-label">Name</label>
+          <input id="pfName" name="name" class="form-control" maxlength="100"
+                 [ngModel]="nameInput()" (ngModelChange)="nameInput.set($event)" />
+
+          <label for="pfEmail" class="form-label mt-3">Email</label>
+          <input id="pfEmail" name="email" class="form-control" [value]="u.email" disabled />
+          <small class="pf-muted">Your email is your login, so it cannot be changed here.</small>
+
+          @if (nameMsg()) { <div class="alert alert-success mt-3 mb-0">{{ nameMsg() }}</div> }
+          @if (nameErr()) { <div class="alert alert-danger mt-3 mb-0">{{ nameErr() }}</div> }
+
+          <button type="submit" class="btn btn-primary mt-3" [disabled]="savingName()">
+            {{ savingName() ? 'Saving...' : 'Save name' }}
+          </button>
+        </form>
+      </section>
+
+      <section class="pf-panel">
+        <h2>Change password</h2>
+        <form (ngSubmit)="changePassword()" autocomplete="off">
+          <label for="pfCurrent" class="form-label">Current password</label>
+          <input id="pfCurrent" name="current" class="form-control" autocomplete="current-password"
+                 [type]="showPasswords() ? 'text' : 'password'"
+                 [ngModel]="currentPassword()" (ngModelChange)="currentPassword.set($event)" />
+
+          <label for="pfNew" class="form-label mt-3">New password</label>
+          <input id="pfNew" name="new" class="form-control" autocomplete="new-password"
+                 [type]="showPasswords() ? 'text' : 'password'"
+                 [ngModel]="newPassword()" (ngModelChange)="newPassword.set($event)" />
+
+          @if (newPassword()) {
+            <div class="pf-meter"><div class="pf-meter-fill"
+                 [class.weak]="strength().level === 'weak'"
+                 [class.fair]="strength().level === 'fair'"
+                 [class.good]="strength().level === 'good'"
+                 [class.strong]="strength().level === 'strong'"
+                 [style.width.%]="strength().percent"></div></div>
+            <small class="pf-muted">{{ strength().label }}</small>
+          }
+
+          <label for="pfConfirm" class="form-label mt-3">Confirm new password</label>
+          <input id="pfConfirm" name="confirm" class="form-control" autocomplete="new-password"
+                 [type]="showPasswords() ? 'text' : 'password'"
+                 [ngModel]="confirmPassword()" (ngModelChange)="confirmPassword.set($event)" />
+          @if (confirmPassword() && confirmPassword() !== newPassword()) {
+            <small class="pf-bad">Passwords do not match.</small>
+          }
+
+          <div class="form-check mt-3">
+            <input id="pfShow" name="show" type="checkbox" class="form-check-input"
+                   [checked]="showPasswords()" (change)="showPasswords.set(!showPasswords())" />
+            <label for="pfShow" class="form-check-label">Show passwords</label>
+          </div>
+
+          @if (pwMsg()) { <div class="alert alert-success mt-3 mb-0">{{ pwMsg() }}</div> }
+          @if (pwErr()) { <div class="alert alert-danger mt-3 mb-0">{{ pwErr() }}</div> }
+
+          <button type="submit" class="btn btn-primary mt-3" [disabled]="savingPassword()">
+            {{ savingPassword() ? 'Updating...' : 'Update password' }}
+          </button>
+        </form>
+      </section>
+
+      <section class="pf-panel">
+        <h2>Session</h2>
+        <p class="pf-muted">Log out of this browser.</p>
+        <button type="button" class="btn btn-outline-danger" (click)="logout()">Log out</button>
+      </section>
+    }
+  }
+}

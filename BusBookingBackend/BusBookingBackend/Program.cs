@@ -1,49 +1,21 @@
+using System.Text;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
 using BusBookingBackend.Data;
 using BusBookingBackend.Services;
 using Microsoft.EntityFrameworkCore;
 using BusBookingBackend.Repository;
 using Microsoft.AspNetCore.Identity;
 using BusBookingBackend.Models;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.IdentityModel.Tokens;
-using System.Text;
+
 
 var builder = WebApplication.CreateBuilder(args);
 
 
 //Adding Controllers
 builder.Services.AddControllers();
+//Adding Authorization
 
-//Adding Authentication (reads and checks the login token)
-var jwt = builder.Configuration.GetSection("Jwt");
-var jwtKey = jwt["Key"] ?? throw new InvalidOperationException("Jwt:Key is missing in configuration.");
-
-builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-    .AddJwtBearer(options =>
-    {
-        options.TokenValidationParameters = new TokenValidationParameters
-        {
-            ValidateIssuer = true,
-            ValidIssuer = jwt["Issuer"],
-            ValidateAudience = true,
-            ValidAudience = jwt["Audience"],
-            ValidateIssuerSigningKey = true,
-            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey)),
-            ValidateLifetime = true
-        };
-
-        // The token is stored in the "accessToken" cookie, not in an Authorization header
-        options.Events = new JwtBearerEvents
-        {
-            OnMessageReceived = context =>
-            {
-                context.Token = context.Request.Cookies["accessToken"];
-                return Task.CompletedTask;
-            }
-        };
-    });
-
-builder.Services.AddAuthorization();
 
 //Adding Services
 builder.Services.AddScoped<UserService>();
@@ -51,6 +23,7 @@ builder.Services.AddScoped<AdminService>();
 builder.Services.AddScoped<JwtTokenService>();
 builder.Services.AddScoped<IBusService, BusService>();
 builder.Services.AddScoped<IBookingService, BookingService>();
+builder.Services.AddScoped<IProfileService, ProfileService>();
 
 //Adding Repository
 builder.Services.AddScoped<UserRepository>();
@@ -86,6 +59,34 @@ builder.Services.AddCors(o =>
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
+
+// ===== Auth: reads the JWT from the "accessToken" cookie =====
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(o =>
+    {
+        o.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuer = builder.Configuration["Jwt:Issuer"],
+            ValidateAudience = true,
+            ValidAudience = builder.Configuration["Jwt:Audience"],
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(builder.Configuration["Jwt:Key"]!)),
+            ValidateLifetime = true,
+            ClockSkew = TimeSpan.Zero
+        };
+        o.Events = new JwtBearerEvents
+        {
+            OnMessageReceived = ctx =>
+            {
+                ctx.Token = ctx.Request.Cookies["accessToken"];
+                return Task.CompletedTask;
+            }
+        };
+    });
+// ===== Auth: reads the JWT from the "accessToken" cookie =====
+builder.Services.AddAuthorization();
+
 var app = builder.Build();
 
 if (app.Environment.IsDevelopment())
@@ -97,7 +98,8 @@ if (app.Environment.IsDevelopment())
 // Configure the HTTP request pipeline.
 app.UseHttpsRedirection();
 app.UseCors("Angular");
-app.UseAuthentication();   // new: must come before UseAuthorization
+
+app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
 app.Run();
