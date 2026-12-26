@@ -1,19 +1,18 @@
-﻿
-using BusBookingBackend.DTOs;
+﻿using BusBookingBackend.DTOs.UserDto;
 using BusBookingBackend.Services;
 using Microsoft.AspNetCore.Mvc;
 
 namespace BusBookingBackend.Controllers
 {
-    [ApiController]         
+    [ApiController]
     [Route("api/[controller]")]
-    public class AuthController : ControllerBase
+    public class UserController : ControllerBase
     {
-        private readonly AuthService authService;
+        private readonly UserService userService;
 
-        public AuthController(AuthService authService)
+        public UserController(UserService userService)
         {
-            this.authService = authService;
+            this.userService = userService;
         }
 
         [HttpPost("logout")]
@@ -37,17 +36,15 @@ namespace BusBookingBackend.Controllers
 
             return Ok(new { message = "Logged out successfully" });
         }
+
         [HttpPost("login")]
-        public IActionResult Login(LoginRequestDto req)
+        public IActionResult Login(UserLoginRequestDto req)
         {
-            dynamic token = authService.Login(req);
+            dynamic token = userService.Login(req);
 
             if (token == null)
             {
-                return Unauthorized(new
-                {
-                    message = "Invalid Email and Password"
-                });
+                return Unauthorized(new{ message = "Invalid Email and Password" });
             }
 
             // Access Token Cookie
@@ -87,11 +84,11 @@ namespace BusBookingBackend.Controllers
         }
 
         [HttpPost("register")]
-        public IActionResult Register(RegisterRequestDto req)
+        public IActionResult Register(UserRegisterRequestDto req)
         {
             try
             {
-                var result = authService.AddUser(req);
+                var result = userService.AddUser(req);
 
                 return Ok(new
                 {

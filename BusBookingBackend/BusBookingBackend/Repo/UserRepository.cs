@@ -1,17 +1,24 @@
-﻿using BusBookingBackend.Models;
-using BusBookingBackend.Data;
+﻿using BusBookingBackend.Data;
+using BusBookingBackend.Models;
 
 namespace BusBookingBackend.Repository
 {
-    public class RegisterRepository
+    public class UserRepository
     {
         private readonly AppDbContext _context;
 
-        public RegisterRepository(AppDbContext context)
+        public UserRepository(AppDbContext context)
         {
             _context = context;
         }
 
+        // Login
+        public User? GetByEmail(string email)
+        {
+            return _context.Users.FirstOrDefault(u => u.Email == email);
+        }
+
+        // Register
         public void AddUser(User user)
         {
             if (_context.Users.Any(u => u.Email == user.Email))

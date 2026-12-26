@@ -1,8 +1,8 @@
 ﻿using System.ComponentModel.DataAnnotations;
 
-namespace BusBookingBackend.DTOs
+namespace BusBookingBackend.DTOs.UserDto
 {
-    public class LoginRequestDto
+    public class UserLoginRequestDto
     {
         [Required]
         [EmailAddress]

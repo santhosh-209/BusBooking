@@ -8,12 +8,7 @@ import { BookingHistory } from './features/booking/booking-history/booking-histo
 
 export const routes: Routes = [
   { path: '', redirectTo: 'login', pathMatch: 'full' },
-
-  // Santhosh: auth
   { path: 'login', component: Auth },
-  // Santhosh adds later: register, admin routes, guards
-
-  // Roashan: search (public, no login needed)
   { path: 'search', component: SearchPage },
   { path: 'trips/:id', component: TripDetails },   // :id is the trip number
 
