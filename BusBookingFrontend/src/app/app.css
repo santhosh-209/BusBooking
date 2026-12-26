@@ -1,3 +1,28 @@
-.navbar { background: #1a73e8; padding: 14px 24px; }
+.navbar { background: #1a73e8; padding: 10px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .brand { color: #fff; font-size: 1.3rem; font-weight: 700; text-decoration: none; }
-.container { max-width: 900px; margin: 24px auto; padding: 0 16px; }
+.container { max-width: 1000px; margin: 24px auto; padding: 0 16px; }
+
+.profile-area { min-height: 44px; display: flex; align-items: center; }
+.login-link { color: #fff; border: 1px solid rgba(255, 255, 255, 0.7); padding: 6px 16px; border-radius: 8px; text-decoration: none; font-weight: 600; }
+
+.profile { position: relative; }
+.profile-btn { display: flex; align-items: center; gap: 10px; background: rgba(255, 255, 255, 0.15); border: none; color: #fff; padding: 5px 12px 5px 6px; border-radius: 999px; cursor: pointer; text-align: left; }
+.profile-btn:hover { background: rgba(255, 255, 255, 0.25); }
+.avatar { width: 34px; height: 34px; border-radius: 50%; background: #fff; color: #1a73e8; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.9rem; flex-shrink: 0; }
+.who { display: flex; flex-direction: column; line-height: 1.15; }
+.who strong { font-size: 0.9rem; }
+.who small { font-size: 0.75rem; opacity: 0.85; }
+.caret { font-size: 0.8rem; }
+
+.menu { position: absolute; right: 0; top: calc(100% + 8px); width: 250px; background: #fff; color: #1f2933; border: 1px solid #e2e6ee; border-radius: 12px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18); overflow: hidden; z-index: 50; }
+.menu-head { padding: 14px 16px; border-bottom: 1px solid #e2e6ee; display: flex; flex-direction: column; gap: 2px; }
+.menu-head small { color: #6b7280; word-break: break-all; }
+.role { margin-top: 6px; align-self: flex-start; background: #e8f0fe; color: #1a73e8; font-size: 0.72rem; font-weight: 700; padding: 2px 10px; border-radius: 999px; }
+.menu a, .menu .logout { display: block; width: 100%; padding: 11px 16px; color: #1f2933; text-decoration: none; background: none; border: none; text-align: left; cursor: pointer; }
+.menu a:hover, .menu .logout:hover { background: #f4f6fb; }
+.menu .logout { color: #c62828; border-top: 1px solid #e2e6ee; }
+
+@media (max-width: 560px) {
+  .who { display: none; }          /* phones: avatar only */
+  .profile-btn { padding: 5px 10px 5px 5px; }
+}

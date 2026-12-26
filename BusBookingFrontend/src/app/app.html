@@ -1,5 +1,36 @@
 <nav class="navbar">
   <a routerLink="/search" class="brand">🚌 BusBooking</a>
+
+  <div class="profile-area">
+    @if (auth.user(); as u) {
+      <div class="profile">
+        <button type="button" class="profile-btn" aria-haspopup="menu"
+                [attr.aria-expanded]="menuOpen()" (click)="toggleMenu($event)">
+          <span class="avatar">{{ auth.initials() }}</span>
+          <span class="who">
+            <strong>{{ u.name }}</strong>
+            <small>{{ u.email }}</small>
+          </span>
+          <span class="caret">▾</span>
+        </button>
+
+        @if (menuOpen()) {
+          <div class="menu" role="menu" (click)="$event.stopPropagation()">
+            <div class="menu-head">
+              <strong>{{ u.name }}</strong>
+              <small>{{ u.email }}</small>
+              <span class="role">{{ auth.isAdmin() ? 'Administrator' : 'Customer' }}</span>
+            </div>
+            <a routerLink="/profile" role="menuitem" (click)="closeMenu()">My profile</a>
+            <!-- Rizzwan adds "My bookings" here once his route exists -->
+            <button type="button" role="menuitem" class="logout" (click)="logout()">Log out</button>
+          </div>
+        }
+      </div>
+    } @else if (auth.ready()) {
+      <a routerLink="/login" class="login-link">Login</a>
+    }
+  </div>
 </nav>
 
 <main class="container">
