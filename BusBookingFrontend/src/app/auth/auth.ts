@@ -103,7 +103,7 @@ export class Auth {
     this.failed.set('');
 
     this.http.post<{ message: string }>(
-      'http://localhost:5000/api/admin/auth/login',
+      'http://localhost:5000/api/admin/login',
       { email, password },
       { withCredentials: true }
     ).subscribe({
@@ -124,7 +124,7 @@ export class Auth {
     this.failed.set('');
 
     this.http.post<{ message: string }>(
-      'http://localhost:5000/api/admin/auth/register',
+      'http://localhost:5000/api/admin/register',
       { name: username, email, password, setupCode: this.setupCode() }
     ).subscribe({
 
