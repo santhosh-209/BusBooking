@@ -14,8 +14,6 @@ var builder = WebApplication.CreateBuilder(args);
 
 //Adding Controllers
 builder.Services.AddControllers();
-//Adding Authorization
-
 
 //Adding Services
 builder.Services.AddScoped<UserService>();
@@ -102,4 +100,5 @@ app.UseCors("Angular");
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
-app.Run();
+//app.Run();
+await app.RunAsync();

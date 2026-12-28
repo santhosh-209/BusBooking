@@ -5,17 +5,11 @@
       <!-- User / Admin toggle -->
       <div class="btn-group w-100 mb-3">
         <button type="button" class="btn"
-<<<<<<< HEAD
-          [class.btn-secondary]="!isAdmin()" [class.btn-outline-secondary]="isAdmin()"
-          (click)="setRole(false)">User</button>
-        <button type="button" class="btn"
-          [class.btn-secondary]="isAdmin()" [class.btn-outline-secondary]="!isAdmin()"
-=======
           [class.btn-primary]="!isAdmin()" [class.btn-outline-primary]="isAdmin()"
           (click)="setRole(false)">User</button>
+          
         <button type="button" class="btn"
           [class.btn-primary]="isAdmin()" [class.btn-outline-primary]="!isAdmin()"
->>>>>>> origin/develop
           (click)="setRole(true)">Admin</button>
       </div>
 
@@ -52,11 +46,15 @@
                 </button>
               </div>
 
-<<<<<<< HEAD
-=======
-             
+              @if (!isAdmin()) {
+                <div class="d-grid mt-3">
+                  <button type="button" class="btn btn-dark" (click)="loginWithGitHub()">
+                    <i class="bi bi-github me-2"></i>
+                    Login with GitHub
+                  </button>
+                </div>
+              }
 
->>>>>>> origin/develop
               <div class="text-center mt-3">
                 <small class="text-muted">
                   Don't have an account?

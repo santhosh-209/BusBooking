@@ -13,47 +13,41 @@ namespace BusBookingBackend.Repository
             _context = context;
         }
 
-        // Login
-        public Task<AdminUser?> GetByEmailAsync(string email)
+        public AdminUser? GetByEmail(string email)
         {
-            return _context.AdminUsers.AsNoTracking()
-                .FirstOrDefaultAsync(a => a.Email == email);
+            return _context.AdminUsers.FirstOrDefault(a => a.Email == email);
         }
 
-        // Register
-        public async Task AddAsync(AdminUser admin)
+        public AdminUser? GetByRefreshTokenHash(string hash)
         {
-            if (await _context.AdminUsers.AnyAsync(a => a.Email == admin.Email))
-            {
-                throw new Exception("Admin with this email already exists.");
-            }
+            return _context.AdminUsers.FirstOrDefault(a => a.RefreshTokenHash == hash);
+        }
 
+        public void AddAdmin(AdminUser admin)
+        {
             _context.AdminUsers.Add(admin);
-            await _context.SaveChangesAsync();
+            _context.SaveChanges();
         }
 
-        // Lock the account for 15 minutes after 5 wrong passwords
-        public async Task RecordFailureAsync(int id)
+        public void UpdateAdmin(AdminUser admin)
+        {
+            _context.AdminUsers.Update(admin);
+            _context.SaveChanges();
+        }
+
+        public void RecordFailure(int id)
         {
             var row = _context.AdminUsers.Where(a => a.Id == id);
 
-            await row.ExecuteUpdateAsync(s =>
+            row.ExecuteUpdate(s =>
                 s.SetProperty(a => a.FailedLoginCount, a => a.FailedLoginCount + 1));
 
             var lockUntil = DateTime.UtcNow.AddMinutes(15);
 
-            await row.Where(a => a.FailedLoginCount >= 5)
-                .ExecuteUpdateAsync(s => s
+            row.Where(a => a.FailedLoginCount >= 5)
+                .ExecuteUpdate(s => s
                     .SetProperty(a => a.LockoutEndUtc, lockUntil)
                     .SetProperty(a => a.FailedLoginCount, 0));
-        }
-
-        public Task ResetFailuresAsync(int id)
-        {
-            return _context.AdminUsers.Where(a => a.Id == id)
-                .ExecuteUpdateAsync(s => s
-                    .SetProperty(a => a.FailedLoginCount, 0)
-                    .SetProperty(a => a.LockoutEndUtc, (DateTime?)null));
         }
     }
 }

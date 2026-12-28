@@ -1,11 +1,15 @@
-﻿using BusBookingBackend.Models;
-using Microsoft.AspNetCore.Identity;
+﻿using System.Security.Cryptography;
+using System.Text;
 using BusBookingBackend.DTOs.UserDto;
+using BusBookingBackend.Models;
 using BusBookingBackend.Repository;
-
+using Microsoft.AspNetCore.Identity;
 
 namespace BusBookingBackend.Services
 {
+    public record TokenPair(string AccessToken, DateTime AccessTokenExpiry,
+                            string RefreshToken, DateTime RefreshTokenExpiry);
+
     public class UserService
     {
         private readonly UserRepository userRepository;
@@ -15,7 +19,6 @@ namespace BusBookingBackend.Services
 
         public UserService(
             UserRepository userRepository,
-            AdminRepository registerRepository,
             IPasswordHasher<User> passwordHasher,
             JwtTokenService jwtTokenService,
             IConfiguration configuration)
@@ -26,87 +29,40 @@ namespace BusBookingBackend.Services
             this.configuration = configuration;
         }
 
-        public object? Login(UserLoginRequestDto request)
+        public TokenPair? Login(UserLoginRequestDto request)
         {
             var user = userRepository.GetByEmail(request.Email.Trim());
 
-            if (user == null)
-            {
-                return null;
-            }
-            if (string.IsNullOrEmpty(user.PasswordHash))
-            {
-                return null;
-            }
-            var result = passwordHasher.VerifyHashedPassword(
-                user,
-                user.PasswordHash,
-                request.Password
-            );
-
-            if (result == PasswordVerificationResult.Failed)
+            if (user == null || string.IsNullOrEmpty(user.PasswordHash) ||
+                passwordHasher.VerifyHashedPassword(user, user.PasswordHash, request.Password)
+                    == PasswordVerificationResult.Failed)
             {
                 return null;
             }
 
-            // Capture current UTC time
-            var now = DateTime.UtcNow;
+            return IssueTokens(user);
+        }
 
-            // Calculate token expiry
-            var accessExpiry = now.AddMinutes(
-                configuration.GetValue<int>("Jwt:AccessTokenMinutes")
-            );
+        public TokenPair? Refresh(string? refreshToken)
+        {
+            if (string.IsNullOrEmpty(refreshToken)) return null;
 
-            var refreshExpiry = now.AddMinutes(
-                configuration.GetValue<int>("Jwt:RefreshTokenMinutes")
-            );
+            var user = userRepository.GetByRefreshTokenHash(Hash(refreshToken));
+            if (user == null || !(user.RefreshTokenExpiry > DateTime.UtcNow)) return null;
 
-            // Generate tokens
-            var accessToken = jwtTokenService.GenerateAccessToken(user);
-            var refreshToken = jwtTokenService.GenerateRefreshToken();
+            return IssueTokens(user);
+        }
 
-            // Convert timestamps to Indian Standard Time
-            var indiaTimeZone = TimeZoneInfo.FindSystemTimeZoneById(
-                "India Standard Time"
-            );
+        public void Logout(string? refreshToken)
+        {
+            if (string.IsNullOrEmpty(refreshToken)) return;
 
-            var generatedIndiaTime = TimeZoneInfo.ConvertTimeFromUtc(
-                now,
-                indiaTimeZone
-            );
+            var user = userRepository.GetByRefreshTokenHash(Hash(refreshToken));
+            if (user == null) return;
 
-            var accessExpiryIndia = TimeZoneInfo.ConvertTimeFromUtc(
-                accessExpiry,
-                indiaTimeZone
-            );
-
-            var refreshExpiryIndia = TimeZoneInfo.ConvertTimeFromUtc(
-                refreshExpiry,
-                indiaTimeZone
-            );
-
-            return new
-            {
-                AccessToken = accessToken,
-
-                AccessTokenDate = generatedIndiaTime.ToString("dd-MM-yyyy"),
-                AccessTokenTime = generatedIndiaTime.ToString("hh:mm:ss tt"),
-
-                AccessTokenExpiryDate = accessExpiryIndia.ToString("dd-MM-yyyy"),
-                AccessTokenExpiryTime = accessExpiryIndia.ToString("hh:mm:ss tt"),
-
-                AccessTokenExpiry = accessExpiry,
-
-                RefreshToken = refreshToken,
-
-                RefreshTokenDate = generatedIndiaTime.ToString("dd-MM-yyyy"),
-                RefreshTokenTime = generatedIndiaTime.ToString("hh:mm:ss tt"),
-
-                RefreshTokenExpiryDate = refreshExpiryIndia.ToString("dd-MM-yyyy"),
-                RefreshTokenExpiryTime = refreshExpiryIndia.ToString("hh:mm:ss tt"),
-
-                RefreshTokenExpiry = refreshExpiry
-            };
+            user.RefreshTokenHash = null;
+            user.RefreshTokenExpiry = null;
+            userRepository.UpdateUser(user);
         }
 
         public string AddUser(UserRegisterRequestDto request)
@@ -117,14 +73,29 @@ namespace BusBookingBackend.Services
                 Email = request.Email.Trim()
             };
 
-            user.PasswordHash = passwordHasher.HashPassword(
-                user,
-                request.Password
-            );
-
+            user.PasswordHash = passwordHasher.HashPassword(user, request.Password);
             userRepository.AddUser(user);
 
             return "User added successfully";
         }
+
+        private TokenPair IssueTokens(User user)
+        {
+            var now = DateTime.UtcNow;
+            var tokens = new TokenPair(
+                jwtTokenService.GenerateAccessToken(user),
+                now.AddMinutes(configuration.GetValue<int>("Jwt:AccessTokenMinutes")),
+                jwtTokenService.GenerateRefreshToken(),
+                now.AddMinutes(configuration.GetValue<int>("Jwt:RefreshTokenMinutes")));
+
+            user.RefreshTokenHash = Hash(tokens.RefreshToken);
+            user.RefreshTokenExpiry = tokens.RefreshTokenExpiry;
+            userRepository.UpdateUser(user);
+
+            return tokens;
+        }
+
+        private static string Hash(string value) =>
+            Convert.ToBase64String(SHA256.HashData(Encoding.UTF8.GetBytes(value)));
     }
 }
