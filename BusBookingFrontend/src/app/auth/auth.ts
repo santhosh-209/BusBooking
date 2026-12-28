@@ -109,8 +109,7 @@ export class Auth {
     ).subscribe({
       next: () => {
         // this.router.navigate(['/admin/add-bus']);
-        this.authService.refresh().subscribe();
-        console.log('Admin login successfully.');
+        this.authService.refresh().subscribe(() => this.router.navigate(['/admin']));
       },
       error: err => {
         this.failed.set(err.error?.message ?? 'Admin login failed.');

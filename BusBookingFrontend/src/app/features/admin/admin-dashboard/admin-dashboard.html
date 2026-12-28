@@ -1,0 +1,246 @@
+<!-- ===== Header ===== -->
+<section class="ad-hero">
+  <div>
+    <h1>Admin dashboard</h1>
+    <p>Welcome, {{ auth.user()?.name }}. Buses and trips you add here show up instantly in customers' search.</p>
+  </div>
+  <a class="ad-cta" routerLink="/search">Preview customer search</a>
+</section>
+
+@if (loadError()) {
+  <p class="ad-error">{{ loadError() }}</p>
+}
+
+<!-- ===== Stats ===== -->
+<section class="ad-stats">
+  <div class="ad-stat"><strong>{{ totalBuses() }}</strong><span>Buses</span></div>
+  <div class="ad-stat up"><strong>{{ upcomingCount() }}</strong><span>Upcoming trips</span></div>
+  <div class="ad-stat"><strong>{{ departedCount() }}</strong><span>Departed trips</span></div>
+  <div class="ad-stat money">
+    <strong>{{ occupancy().percent }}%</strong>
+    <span>Seats booked ({{ occupancy().booked }}/{{ occupancy().capacity }})</span>
+  </div>
+</section>
+
+<!-- ===== Two columns: add bus / add trip ===== -->
+<div class="ad-grid">
+  <!-- ---------- Add bus ---------- -->
+  <section class="ad-panel">
+    <h2>Add a bus</h2>
+    <p class="ad-muted">Seats are created automatically, numbered from 1.</p>
+
+    <form (ngSubmit)="addBus()" autocomplete="off">
+      <label for="adBusNumber" class="form-label">Bus number</label>
+      <input id="adBusNumber" name="busNumber" class="form-control ad-upper" placeholder="TN01AB1234" maxlength="20"
+             [ngModel]="busNumber()" (ngModelChange)="busNumber.set($event)" />
+
+      <label for="adBusType" class="form-label mt-3">Bus type</label>
+      <select id="adBusType" name="busType" class="form-select"
+              [ngModel]="busType()" (ngModelChange)="busType.set($event)">
+        @for (t of busTypes; track t) {
+          <option [value]="t">{{ t }}</option>
+        }
+      </select>
+
+      <label for="adSeats" class="form-label mt-3">Total seats</label>
+      <div class="ad-stepper">
+        <button type="button" (click)="bumpSeats(-1)" aria-label="One seat less">−</button>
+        <input id="adSeats" name="totalSeats" type="number" min="1" max="60" class="form-control"
+               [ngModel]="totalSeats()" (ngModelChange)="setSeats($event)" />
+        <button type="button" (click)="bumpSeats(1)" aria-label="One seat more">+</button>
+      </div>
+      <div class="ad-chips">
+        @for (n of seatPresets; track n) {
+          <button type="button" class="ad-chip" [class.active]="totalSeats() === n" (click)="setSeats(n)">{{ n }} seats</button>
+        }
+      </div>
+
+      <div class="ad-seat-box" aria-hidden="true">
+        <div class="ad-seat-grid">
+          @for (n of seatPreview(); track n) {
+            <span class="ad-seat">{{ n }}</span>
+          }
+        </div>
+      </div>
+
+      @if (busMsg()) { <div class="alert alert-success mt-3 mb-0">{{ busMsg() }}</div> }
+      @if (busErr()) { <div class="alert alert-danger mt-3 mb-0">{{ busErr() }}</div> }
+
+      <button type="submit" class="btn btn-primary w-100 mt-3" [disabled]="savingBus()">
+        {{ savingBus() ? 'Adding...' : 'Add bus' }}
+      </button>
+    </form>
+  </section>
+
+  <!-- ---------- Add trip ---------- -->
+  <section class="ad-panel">
+    <h2>Add a trip</h2>
+    <p class="ad-muted">A trip is one journey of a bus on a route at a date and time.</p>
+
+    <form (ngSubmit)="addTrip()" autocomplete="off">
+      <label for="adTripBus" class="form-label">Bus</label>
+      <select id="adTripBus" name="tripBus" class="form-select"
+              [ngModel]="tripBusId()" (ngModelChange)="tripBusId.set($event)">
+        <option [ngValue]="null">Select a bus</option>
+        @for (b of buses(); track b.id) {
+          <option [ngValue]="b.id">{{ b.busNumber }} · {{ b.type }} · {{ b.totalSeats }} seats</option>
+        }
+      </select>
+      @if (buses().length === 0 && !loading()) {
+        <small class="ad-bad">No buses yet. Add a bus first.</small>
+      }
+
+      <div class="ad-cities mt-3">
+        <div>
+          <label for="adFrom" class="form-label">From</label>
+          <input id="adFrom" name="source" list="adCities" class="form-control" placeholder="Chennai"
+                 [ngModel]="source()" (ngModelChange)="source.set($event)" />
+        </div>
+        <button type="button" class="ad-swap" (click)="swapCities()" title="Swap cities" aria-label="Swap cities">⇄</button>
+        <div>
+          <label for="adTo" class="form-label">To</label>
+          <input id="adTo" name="destination" list="adCities" class="form-control" placeholder="Bangalore"
+                 [ngModel]="destination()" (ngModelChange)="destination.set($event)" />
+        </div>
+      </div>
+      <datalist id="adCities">
+        @for (c of cities(); track c) { <option [value]="c"></option> }
+      </datalist>
+
+      <label for="adDep" class="form-label mt-3">Departure</label>
+      <input id="adDep" name="departure" type="datetime-local" class="form-control" [min]="nowInput"
+             [ngModel]="departure()" (ngModelChange)="departure.set($event)" />
+
+      <label for="adArr" class="form-label mt-3">Arrival</label>
+      <input id="adArr" name="arrival" type="datetime-local" class="form-control" [min]="departure() || nowInput"
+             [ngModel]="arrival()" (ngModelChange)="arrival.set($event)" />
+      <div class="ad-chips">
+        <span class="ad-muted">Journey time:</span>
+        @for (h of durations; track h) {
+          <button type="button" class="ad-chip" (click)="setDuration(h)">{{ h }}h</button>
+        }
+      </div>
+
+      <label for="adFare" class="form-label mt-3">Fare per seat (₹)</label>
+      <input id="adFare" name="fare" type="number" min="1" class="form-control" placeholder="900"
+             [ngModel]="fare()" (ngModelChange)="fare.set($event)" />
+
+      @if (tripSummary(); as s) {
+        <div class="ad-preview">
+          <small>Customers will see</small>
+          <strong>{{ s.route }}</strong>
+          <span>
+            {{ s.dep | date: 'EEE, dd MMM, hh:mm a' }} → {{ s.arr | date: 'dd MMM, hh:mm a' }}
+            @if (s.duration) { · {{ s.duration }} }
+            @if (fare()) { · {{ fare() | currency: 'INR' : 'symbol' : '1.0-0' }} }
+          </span>
+          @if (selectedBus(); as b) { <span>{{ b.type }} ({{ b.busNumber }}) · {{ b.totalSeats }} seats</span> }
+        </div>
+      }
+
+      @if (tripMsg()) { <div class="alert alert-success mt-3 mb-0">{{ tripMsg() }}</div> }
+      @if (tripErr()) { <div class="alert alert-danger mt-3 mb-0">{{ tripErr() }}</div> }
+
+      <button type="submit" class="btn btn-primary w-100 mt-3" [disabled]="savingTrip()">
+        {{ savingTrip() ? 'Adding...' : 'Add trip' }}
+      </button>
+    </form>
+  </section>
+</div>
+
+<!-- ===== Manage trips and buses ===== -->
+<section class="ad-panel ad-manage">
+  <div class="ad-tabs" role="tablist">
+    <button type="button" role="tab" [class.active]="listTab() === 'trips'" (click)="setTab('trips')">Trips ({{ trips().length }})</button>
+    <button type="button" role="tab" [class.active]="listTab() === 'buses'" (click)="setTab('buses')">Buses ({{ buses().length }})</button>
+    <span class="ad-spacer"></span>
+    <button type="button" class="ad-refresh" (click)="loadAll()">↻ Refresh</button>
+  </div>
+
+  <div class="ad-toolbar">
+    <input class="form-control" type="search" placeholder="Search route, bus number or type"
+           [ngModel]="search()" (ngModelChange)="search.set($event)" name="adSearch" />
+    @if (listTab() === 'trips') {
+      <div class="ad-chips">
+        <button type="button" class="ad-chip" [class.active]="tripFilter() === 'upcoming'" (click)="tripFilter.set('upcoming')">Upcoming</button>
+        <button type="button" class="ad-chip" [class.active]="tripFilter() === 'departed'" (click)="tripFilter.set('departed')">Departed</button>
+        <button type="button" class="ad-chip" [class.active]="tripFilter() === 'all'" (click)="tripFilter.set('all')">All</button>
+      </div>
+    }
+  </div>
+
+  @if (listMsg()) { <div class="alert alert-success">{{ listMsg() }}</div> }
+  @if (listErr()) { <div class="alert alert-danger">{{ listErr() }}</div> }
+
+  @if (loading()) {
+    <div class="ad-skeleton"></div>
+    <div class="ad-skeleton"></div>
+  }
+
+  @if (listTab() === 'trips') {
+    @if (!loading() && visibleTrips().length === 0) {
+      <p class="ad-muted ad-empty">No trips to show. Add one above.</p>
+    }
+
+    @for (t of visibleTrips(); track t.tripId) {
+      <div class="ad-row">
+        <div class="ad-row-main">
+          <strong>{{ t.source }} → {{ t.destination }}</strong>
+          <small>{{ t.busType }} · {{ t.busNumber }}</small>
+          <small>{{ t.departureTime | date: 'EEE, dd MMM, hh:mm a' }} → {{ t.arrivalTime | date: 'dd MMM, hh:mm a' }}</small>
+        </div>
+
+        <div class="ad-row-seats">
+          <div class="ad-bar"><div class="ad-bar-fill" [class.high]="percent(t) > 80" [style.width.%]="percent(t)"></div></div>
+          <small>{{ t.bookedSeats }} / {{ t.totalSeats }} booked</small>
+        </div>
+
+        <div class="ad-row-side">
+          <strong>{{ t.fare | currency: 'INR' : 'symbol' : '1.0-0' }}</strong>
+          <span class="ad-badge" [class.up]="t.isUpcoming" [class.done]="!t.isUpcoming">{{ t.isUpcoming ? 'Upcoming' : 'Departed' }}</span>
+        </div>
+
+        <div class="ad-actions">
+          <a class="ad-link" [routerLink]="['/trips', t.tripId]">View</a>
+          @if (confirmTrip() === t.tripId) {
+            <span class="ad-confirm">Delete?
+              <button type="button" class="yes" (click)="deleteTrip(t.tripId)">Yes</button>
+              <button type="button" (click)="confirmTrip.set(null)">No</button>
+            </span>
+          } @else {
+            <button type="button" class="ad-del" [disabled]="t.bookedSeats > 0"
+                    [title]="t.bookedSeats > 0 ? 'This trip has bookings' : 'Delete this trip'"
+                    (click)="confirmTrip.set(t.tripId)">Delete</button>
+          }
+        </div>
+      </div>
+    }
+  } @else {
+    @if (!loading() && visibleBuses().length === 0) {
+      <p class="ad-muted ad-empty">No buses to show. Add one above.</p>
+    }
+
+    @for (b of visibleBuses(); track b.id) {
+      <div class="ad-row">
+        <div class="ad-row-main">
+          <strong>{{ b.busNumber }}</strong>
+          <small>{{ b.type }}</small>
+        </div>
+        <div class="ad-row-seats"><small>{{ b.totalSeats }} seats</small></div>
+        <div class="ad-row-side"><small>{{ b.tripCount }} trip(s)</small></div>
+        <div class="ad-actions">
+          @if (confirmBus() === b.id) {
+            <span class="ad-confirm">Delete?
+              <button type="button" class="yes" (click)="deleteBus(b.id)">Yes</button>
+              <button type="button" (click)="confirmBus.set(null)">No</button>
+            </span>
+          } @else {
+            <button type="button" class="ad-del" [disabled]="b.tripCount > 0"
+                    [title]="b.tripCount > 0 ? 'Delete its trips first' : 'Delete this bus'"
+                    (click)="confirmBus.set(b.id)">Delete</button>
+          }
+        </div>
+      </div>
+    }
+  }
+</section>
