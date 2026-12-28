@@ -1,12 +1,17 @@
+<<<<<<< HEAD
 ﻿using BusBookingBackend.DTOs.Search;
 using BusBookingBackend.DTOs.AdminDto;
+=======
+﻿using BusBookingBackend.DTOs.AdminDto;
+>>>>>>> 4606969826a37383ec502d2d0f0127d62250b722
 using BusBookingBackend.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace BusBookingBackEnd.Controllers;
+namespace BusBookingBackend.Controllers;
 
 [ApiController]
+<<<<<<< HEAD
 [Route("api/[controller]")]
 [Authorize(Roles = "Admin")]
 public class AdminController : ControllerBase
@@ -29,6 +34,14 @@ public class AdminController : ControllerBase
         => Ok(new { tripId = await _busService.AddTripAsync(dto) });
 
     [AllowAnonymous]   // protected by the setup code
+=======
+[Route("api/admin")]
+public class AdminController : ControllerBase
+{
+    // ---------- Admin authentication ----------
+
+    [AllowAnonymous]
+>>>>>>> 4606969826a37383ec502d2d0f0127d62250b722
     [HttpPost("auth/register")]
     public IActionResult Register(AdminRegisterRequestDto req)
     {
