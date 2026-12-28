@@ -2,6 +2,8 @@
 using BusBookingBackend.DTOs.Search;
 using BusBookingBackend.Models;
 using Microsoft.EntityFrameworkCore;
+using System.Globalization;
+using System.Text.RegularExpressions;
 
 namespace BusBookingBackend.Services;
 
@@ -142,14 +144,19 @@ public class BusService : IBusService
 
     public async Task<int> AddBusAsync(CreateBusDto dto)
     {
-        if (string.IsNullOrWhiteSpace(dto.BusNumber) || string.IsNullOrWhiteSpace(dto.Type))
-            throw new ArgumentException("Bus number and type are required.");
+        var number = Regex.Replace(dto.BusNumber ?? "", @"\s+", "").ToUpperInvariant();
+        var type = (dto.Type ?? "").Trim();
+
+        if (number.Length < 4 || number.Length > 20)
+            throw new ArgumentException("Bus number must be 4 to 20 characters.");
+        if (type.Length == 0)
+            throw new ArgumentException("Bus type is required.");
         if (dto.TotalSeats < 1 || dto.TotalSeats > 60)
             throw new ArgumentException("Total seats must be between 1 and 60.");
-        if (await _db.Buses.AnyAsync(b => b.BusNumber == dto.BusNumber.Trim()))
-            throw new ArgumentException("A bus with this number already exists.");
+        if (await _db.Buses.AnyAsync(b => b.BusNumber == number))
+            throw new ArgumentException($"A bus with number {number} already exists.");
 
-        var bus = new Bus { BusNumber = dto.BusNumber.Trim(), Type = dto.Type.Trim() };
+        var bus = new Bus { BusNumber = number, Type = type };
         for (int i = 1; i <= dto.TotalSeats; i++)
             bus.Seats.Add(new Seat { SeatNumber = i.ToString() });
 
@@ -163,15 +170,29 @@ public class BusService : IBusService
     {
         if (!await _db.Buses.AnyAsync(b => b.Id == dto.BusId))
             throw new KeyNotFoundException($"Bus {dto.BusId} was not found.");
-        if (string.IsNullOrWhiteSpace(dto.Source) || string.IsNullOrWhiteSpace(dto.Destination))
+
+        var source = Tidy(dto.Source);
+        var destination = Tidy(dto.Destination);
+
+        if (source.Length == 0 || destination.Length == 0)
             throw new ArgumentException("Source and destination are required.");
+        if (source.Equals(destination, StringComparison.OrdinalIgnoreCase))
+            throw new ArgumentException("Source and destination cannot be the same.");
+        if (dto.DepartureTime <= DateTime.Now)
+            throw new ArgumentException("Departure time must be in the future.");
         if (dto.ArrivalTime <= dto.DepartureTime)
             throw new ArgumentException("Arrival time must be after departure time.");
-        if (dto.Fare <= 0)
-            throw new ArgumentException("Fare must be greater than zero.");
+        if (dto.ArrivalTime - dto.DepartureTime > TimeSpan.FromHours(48))
+            throw new ArgumentException("A trip cannot be longer than 48 hours.");
+        if (dto.Fare <= 0 || dto.Fare > 100000)
+            throw new ArgumentException("Fare must be between 1 and 100000.");
 
-        var source = dto.Source.Trim();
-        var destination = dto.Destination.Trim();
+        // one bus cannot be on two trips at the same time
+        var busy = await _db.Trips.AnyAsync(t => t.BusId == dto.BusId
+            && t.DepartureTime < dto.ArrivalTime
+            && t.ArrivalTime > dto.DepartureTime);
+        if (busy)
+            throw new ArgumentException("This bus already has a trip during that time.");
 
         var route = await _db.Routes.FirstOrDefaultAsync(r => r.Source == source && r.Destination == destination);
         if (route == null)
@@ -190,7 +211,80 @@ public class BusService : IBusService
         };
         _db.Trips.Add(trip);
         await _db.SaveChangesAsync();
-        _logger.LogInformation("Trip {TripId} added", trip.Id);
+        _logger.LogInformation("Trip {TripId} added: {Source} to {Destination}", trip.Id, source, destination);
         return trip.Id;
     }
+
+    public async Task<List<AdminBusDto>> GetBusesAsync()
+    {
+        return await _db.Buses
+            .AsNoTracking()
+            .OrderBy(b => b.BusNumber)
+            .Select(b => new AdminBusDto
+            {
+                Id = b.Id,
+                BusNumber = b.BusNumber,
+                Type = b.Type,
+                TotalSeats = b.Seats.Count,
+                TripCount = _db.Trips.Count(t => t.BusId == b.Id)
+            })
+            .ToListAsync();
+    }
+
+    public async Task<List<AdminTripDto>> GetTripsAsync()
+    {
+        var now = DateTime.Now;
+        return await _db.Trips
+            .AsNoTracking()
+            .OrderByDescending(t => t.DepartureTime)
+            .Take(300)
+            .Select(t => new AdminTripDto
+            {
+                TripId = t.Id,
+                BusId = t.BusId,
+                BusNumber = t.Bus!.BusNumber,
+                BusType = t.Bus!.Type,
+                Source = t.Route!.Source,
+                Destination = t.Route!.Destination,
+                DepartureTime = t.DepartureTime,
+                ArrivalTime = t.ArrivalTime,
+                Fare = t.Fare,
+                TotalSeats = t.Bus!.Seats.Count,
+                BookedSeats = _db.BookingSeats.Count(bs => bs.TripId == t.Id && bs.IsActive),
+                IsUpcoming = t.DepartureTime > now
+            })
+            .ToListAsync();
+    }
+
+    public async Task DeleteTripAsync(int tripId)
+    {
+        var trip = await _db.Trips.FirstOrDefaultAsync(t => t.Id == tripId)
+            ?? throw new KeyNotFoundException($"Trip {tripId} was not found.");
+
+        // keep the booking history: a trip that ever had a booking cannot be removed
+        if (await _db.Bookings.AnyAsync(b => b.TripId == tripId))
+            throw new ArgumentException("This trip has bookings, so it cannot be deleted.");
+
+        _db.Trips.Remove(trip);
+        await _db.SaveChangesAsync();
+        _logger.LogInformation("Trip {TripId} deleted", tripId);
+    }
+
+    public async Task DeleteBusAsync(int busId)
+    {
+        var bus = await _db.Buses.Include(b => b.Seats).FirstOrDefaultAsync(b => b.Id == busId)
+            ?? throw new KeyNotFoundException($"Bus {busId} was not found.");
+
+        if (await _db.Trips.AnyAsync(t => t.BusId == busId))
+            throw new ArgumentException("This bus still has trips. Delete its trips first.");
+
+        _db.Seats.RemoveRange(bus.Seats);
+        _db.Buses.Remove(bus);
+        await _db.SaveChangesAsync();
+        _logger.LogInformation("Bus {BusId} deleted", busId);
+    }
+
+    // "  new   DELHI " becomes "New Delhi", so the same city is never saved twice with different spelling
+    private static string Tidy(string? text) =>
+        CultureInfo.CurrentCulture.TextInfo.ToTitleCase(Regex.Replace((text ?? "").Trim(), @"\s+", " ").ToLower());
 }

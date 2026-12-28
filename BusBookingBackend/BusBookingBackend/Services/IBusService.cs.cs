@@ -11,4 +11,10 @@ public interface IBusService
     Task<List<string>> GetLocationsAsync();
     Task<List<string>> GetSourcesAsync();
     Task<List<string>> GetDestinationsAsync(string? source);
+
+    // admin management
+    Task<List<AdminBusDto>> GetBusesAsync();
+    Task<List<AdminTripDto>> GetTripsAsync();
+    Task DeleteTripAsync(int tripId);
+    Task DeleteBusAsync(int busId);
 }
