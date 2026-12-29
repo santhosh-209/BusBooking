@@ -29,7 +29,10 @@ export class AuthService {
   // Call after login and on app start. A 401 simply means "not logged in".
   refresh(): Observable<CurrentUser | null> {
     return this.http.get<CurrentUser>(`${API_URL}/profile/me`, { withCredentials: true }).pipe(
-      catchError(() => of(null)),
+      catchError((err) => {
+  if (err.status !== 401) console.error('Could not check login', err);
+  return of(null);
+}),
       tap((u) => {
         this.user.set(u);
         this.ready.set(true);

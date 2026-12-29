@@ -1,5 +1,6 @@
 ﻿using BusBookingBackend.Data;
 using BusBookingBackend.Models;
+using Microsoft.EntityFrameworkCore;
 
 namespace BusBookingBackend.Repository
 {
@@ -27,6 +28,15 @@ namespace BusBookingBackend.Repository
             }
 
             _context.Users.Add(user);
+            _context.SaveChanges();
+        }
+
+        public User? GetByRefreshTokenHash(string hash) =>
+        _context.Users.FirstOrDefault(u => u.RefreshTokenHash == hash);
+
+        public void UpdateUser(User user)
+        {
+            _context.Users.Update(user);
             _context.SaveChanges();
         }
     }

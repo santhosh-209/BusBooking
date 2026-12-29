@@ -26,64 +26,92 @@ namespace BusBookingBackend.Services
             this.configuration = configuration;
         }
 
-        public async Task<(string Access, string Refresh)?> LoginAsync(AdminLoginRequestDto request)
+        public TokenPair? Login(AdminLoginRequestDto request)
         {
-            var admin = await adminRepository.GetByEmailAsync(
-                request.Email.Trim().ToLowerInvariant());
+            var admin = adminRepository.GetByEmail(request.Email.Trim().ToLowerInvariant());
 
-            if (admin == null || admin.LockoutEndUtc > DateTime.UtcNow)
-            {
-                return null;
-            }
+            if (admin == null || admin.LockoutEndUtc > DateTime.UtcNow) return null;
 
             var result = passwordHasher.VerifyHashedPassword(
-                admin,
-                admin.PasswordHash,
-                request.Password
-            );
+                admin, admin.PasswordHash, request.Password);
 
             if (result == PasswordVerificationResult.Failed)
             {
-                await adminRepository.RecordFailureAsync(admin.Id);
+                adminRepository.RecordFailure(admin.Id);
                 return null;
             }
 
-            await adminRepository.ResetFailuresAsync(admin.Id);
-
-            // Same token logic as user, with the Admin role
-            var tokenUser = new User { Id = admin.Id, Name = admin.Name, Email = admin.Email };
-
-            var accessToken = jwtTokenService.GenerateAccessToken(tokenUser, "Admin");
-            var refreshToken = jwtTokenService.GenerateRefreshToken();
-
-            return (accessToken, refreshToken);
+            admin.FailedLoginCount = 0;
+            admin.LockoutEndUtc = null;
+            return IssueTokens(admin);
         }
 
-        public async Task<(int Status, string Message)> RegisterAsync(AdminRegisterRequestDto request)
+        public TokenPair? Refresh(string? refreshToken)
         {
-            // Only people who know the setup code can become admin
+            if (string.IsNullOrEmpty(refreshToken)) return null;
+
+            var admin = adminRepository.GetByRefreshTokenHash(Hash(refreshToken));
+            if (admin == null || !(admin.RefreshTokenExpiry > DateTime.UtcNow)) return null;
+
+            return IssueTokens(admin);
+        }
+
+        public void Logout(string? refreshToken)
+        {
+            if (string.IsNullOrEmpty(refreshToken)) return;
+
+            var admin = adminRepository.GetByRefreshTokenHash(Hash(refreshToken));
+            if (admin == null) return;
+
+            admin.RefreshTokenHash = null;
+            admin.RefreshTokenExpiry = null;
+            adminRepository.UpdateAdmin(admin);
+        }
+
+        public string Register(AdminRegisterRequestDto request)
+        {
             var code = configuration["Admin:SetupCode"];
 
             if (string.IsNullOrEmpty(code) || !CryptographicOperations.FixedTimeEquals(
                     Encoding.UTF8.GetBytes(code),
                     Encoding.UTF8.GetBytes(request.SetupCode)))
             {
-                return (403, "Invalid setup code");
+                throw new Exception("Invalid setup code");
             }
 
             var email = request.Email.Trim().ToLowerInvariant();
 
-            if (await adminRepository.GetByEmailAsync(email) != null)
+            if (adminRepository.GetByEmail(email) != null)
             {
-                return (409, "Email already registered");
+                throw new Exception("Email already registered");
             }
 
             var admin = new AdminUser { Name = request.Name.Trim(), Email = email };
             admin.PasswordHash = passwordHasher.HashPassword(admin, request.Password);
+            adminRepository.AddAdmin(admin);
 
-            await adminRepository.AddAsync(admin);
-
-            return (200, "Admin registered. Please login");
+            return "Admin registered. Please login";
         }
+
+        private TokenPair IssueTokens(AdminUser admin)
+        {
+            var now = DateTime.UtcNow;
+            var tokenUser = new User { Id = admin.Id, Name = admin.Name, Email = admin.Email };
+
+            var tokens = new TokenPair(
+                jwtTokenService.GenerateAccessToken(tokenUser, "Admin"),
+                now.AddMinutes(configuration.GetValue<int>("Jwt:AccessTokenMinutes")),
+                jwtTokenService.GenerateRefreshToken(),
+                now.AddMinutes(configuration.GetValue<int>("Jwt:RefreshTokenMinutes")));
+
+            admin.RefreshTokenHash = Hash(tokens.RefreshToken);
+            admin.RefreshTokenExpiry = tokens.RefreshTokenExpiry;
+            adminRepository.UpdateAdmin(admin);
+
+            return tokens;
+        }
+
+        private static string Hash(string value) =>
+            Convert.ToBase64String(SHA256.HashData(Encoding.UTF8.GetBytes(value)));
     }
 }

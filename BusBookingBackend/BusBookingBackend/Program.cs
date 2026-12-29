@@ -114,4 +114,4 @@ app.UseCors("Angular");
 app.UseAuthentication();   // must come before UseAuthorization
 app.UseAuthorization();
 app.MapControllers();
-app.Run();
+await app.RunAsync();

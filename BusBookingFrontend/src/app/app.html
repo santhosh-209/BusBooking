@@ -21,6 +21,9 @@
               <small>{{ u.email }}</small>
               <span class="role">{{ auth.isAdmin() ? 'Administrator' : 'Customer' }}</span>
             </div>
+            @if (auth.isAdmin()) {
+              <a routerLink="/admin" role="menuitem" (click)="closeMenu()">Admin dashboard</a>
+            }
             <a routerLink="/profile" role="menuitem" (click)="closeMenu()">My profile</a>
             <!-- Rizzwan adds "My bookings" here once his route exists -->
             <button type="button" role="menuitem" class="logout" (click)="logout()">Log out</button>
@@ -33,6 +36,11 @@
   </div>
 </nav>
 
+@if (auth.isAdmin()) {
+  <div class="alert alert-warning text-center rounded-0 mb-0">
+    Admin preview: booking is disabled. <a routerLink="/admin">Back to dashboard</a>
+  </div>
+}
 <main class="container">
   <router-outlet />
 </main>

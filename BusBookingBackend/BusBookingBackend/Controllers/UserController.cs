@@ -15,72 +15,34 @@ namespace BusBookingBackend.Controllers
             this.userService = userService;
         }
 
-        [HttpPost("logout")]
-        public IActionResult Logout()
-        {
-            Response.Cookies.Delete("accessToken", new CookieOptions
-            {
-                Path = "/",
-                HttpOnly = true,
-                Secure = false,
-                SameSite = SameSiteMode.Lax
-            });
-
-            Response.Cookies.Delete("refreshToken", new CookieOptions
-            {
-                Path = "/",
-                HttpOnly = true,
-                Secure = false,
-                SameSite = SameSiteMode.Lax
-            });
-
-            return Ok(new { message = "Logged out successfully" });
-        }
-
         [HttpPost("login")]
         public IActionResult Login(UserLoginRequestDto req)
         {
-            dynamic token = userService.Login(req);
+            var tokens = userService.Login(req);
+            if (tokens == null) return Unauthorized(new { message = "Invalid Email and Password" });
 
-            if (token == null)
-            {
-                return Unauthorized(new { message = "Invalid Email and Password" });
-            }
+            SetTokenCookies(tokens);
+            return Ok(new { message = "Login Successful" });
+        }
 
-            // Access Token Cookie
-#pragma warning disable S2092
-            Response.Cookies.Append(
-                "accessToken",
-                token.AccessToken,
-                new CookieOptions
-                {
-                    HttpOnly = true,
-                    Secure = false,
-                    SameSite = SameSiteMode.Lax,
-                    Expires = token.AccessTokenExpiry,
-                    Path = "/"
-                }
-            );
-#pragma warning restore S2092
+        [HttpPost("refresh")]
+        public IActionResult Refresh()
+        {
+            var tokens = userService.Refresh(Request.Cookies["refreshToken"]);
+            if (tokens == null) return Unauthorized(new { message = "Please log in." });
 
-            // Refresh Token Cookie
-            Response.Cookies.Append(
-                "refreshToken",
-                token.RefreshToken,
-                new CookieOptions
-                {
-                    HttpOnly = true,
-                    Secure = false,
-                    SameSite = SameSiteMode.Lax,
-                    Expires = token.RefreshTokenExpiry,
-                    Path = "/"
-                }
-            );
+            SetTokenCookies(tokens);
+            return Ok(new { message = "Token refreshed" });
+        }
 
-            return Ok(new
-            {
-                message = "Login Successful"
-            });
+        [HttpPost("logout")]
+        public IActionResult Logout()
+        {
+            userService.Logout(Request.Cookies["refreshToken"]);
+            Response.Cookies.Delete("accessToken", CreateCookieOptions());
+            Response.Cookies.Delete("refreshToken", CreateCookieOptions());
+
+            return Ok(new { message = "Logged out successfully" });
         }
 
         [HttpPost("register")]
@@ -97,11 +59,29 @@ namespace BusBookingBackend.Controllers
             }
             catch (Exception ex)
             {
-                return BadRequest(new
-                {
-                    message = ex.Message
-                });
+                return BadRequest(new { message = ex.Message });
             }
+        }
+
+        private void SetTokenCookies(TokenPair tokens)
+        {
+            Response.Cookies.Append("accessToken", tokens.AccessToken,
+                CreateCookieOptions(tokens.AccessTokenExpiry));
+            Response.Cookies.Append("refreshToken", tokens.RefreshToken,
+                CreateCookieOptions(tokens.RefreshTokenExpiry));
+        }
+
+        private static CookieOptions CreateCookieOptions(DateTimeOffset? expires = null)
+        {
+#pragma warning disable S2092 // Secure is false because local development uses HTTP
+            return new CookieOptions
+            {
+                HttpOnly = true,
+                Secure = false,
+                SameSite = SameSiteMode.Lax,
+                Path = "/",
+                Expires = expires
+            };
         }
     }
 }

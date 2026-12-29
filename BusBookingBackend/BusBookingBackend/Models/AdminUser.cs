@@ -9,5 +9,7 @@
         public int FailedLoginCount { get; set; }
         public DateTime? LockoutEndUtc { get; set; }
         public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
+        public string? RefreshTokenHash { get; set; }
+        public DateTime? RefreshTokenExpiry { get; set; }
     }
 }

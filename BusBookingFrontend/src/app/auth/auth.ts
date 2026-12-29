@@ -103,14 +103,13 @@ export class Auth {
     this.failed.set('');
 
     this.http.post<{ message: string }>(
-      'http://localhost:5000/api/admin/auth/login',
+      'http://localhost:5000/api/admin/login',
       { email, password },
       { withCredentials: true }
     ).subscribe({
       next: () => {
         // this.router.navigate(['/admin/add-bus']);
-        this.authService.refresh().subscribe();
-        console.log('Admin login successfully.');
+        this.authService.refresh().subscribe(() => this.router.navigate(['/admin']));
       },
       error: err => {
         this.failed.set(err.error?.message ?? 'Admin login failed.');
@@ -125,7 +124,7 @@ export class Auth {
     this.failed.set('');
 
     this.http.post<{ message: string }>(
-      'http://localhost:5000/api/admin/auth/register',
+      'http://localhost:5000/api/admin/register',
       { name: username, email, password, setupCode: this.setupCode() }
     ).subscribe({
 
