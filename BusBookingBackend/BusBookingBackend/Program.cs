@@ -21,6 +21,7 @@ var jwtKey = jwt["Key"] ?? throw new InvalidOperationException("Jwt:Key is missi
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {
+
         options.TokenValidationParameters = new TokenValidationParameters
         {
             ValidateIssuer = true,
@@ -63,6 +64,7 @@ builder.Services.AddScoped<AdminService>();
 builder.Services.AddScoped<JwtTokenService>();
 builder.Services.AddScoped<IBusService, BusService>();
 builder.Services.AddScoped<IBookingService, BookingService>();
+builder.Services.AddScoped<IProfileService, ProfileService>();
 
 //Adding Repository
 builder.Services.AddScoped<UserRepository>();

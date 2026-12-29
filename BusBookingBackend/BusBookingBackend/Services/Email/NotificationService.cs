@@ -1,9 +1,7 @@
 ﻿using BusBookingBackend.Data;
 using BusBookingBackend.DTOs;
 using Microsoft.EntityFrameworkCore;
-
 namespace BusBookingBackend.Services;
-
 public class NotificationService(IEmailService emailService, AppDbContext db, ILogger<NotificationService> logger)
     : INotificationService
 {
@@ -54,17 +52,22 @@ public class NotificationService(IEmailService emailService, AppDbContext db, IL
         }
     }
 
-    // Addresses are not logged on purpose (personal data); the kind of email is enough to debug.
     private async Task SendSafelyAsync(string to, string subject, string body, string kind)
     {
         try
         {
+            if (string.IsNullOrWhiteSpace(to))
+            {
+                logger.LogWarning("Email skipped ({Kind}): recipient address is empty.", kind);
+                return;
+            }
+
             await emailService.SendEmailAsync(to, subject, body);
             logger.LogInformation("Email sent: {Kind}", kind);
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Email failed: {Kind}", kind);
+            logger.LogError(ex, "Email failed: {Kind} | Reason: {Message}", kind, ex.Message);
         }
     }
 }
