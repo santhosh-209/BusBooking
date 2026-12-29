@@ -46,12 +46,16 @@ namespace BusBookingBackend.Controllers
         }
 
         [HttpPost("register")]
-        public IActionResult Register(UserRegisterRequestDto req)
+        public async Task<IActionResult> Register(UserRegisterRequestDto req)
         {
             try
             {
-                var result = userService.AddUser(req);
-                return Ok(new { message = result });
+                var result = await userService.AddUserAsync(req);
+
+                return Ok(new
+                {
+                    message = result
+                });
             }
             catch (Exception ex)
             {

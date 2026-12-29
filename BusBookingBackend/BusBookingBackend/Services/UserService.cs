@@ -1,4 +1,4 @@
-﻿using System.Security.Cryptography;
+using System.Security.Cryptography;
 using System.Text;
 using BusBookingBackend.DTOs.UserDto;
 using BusBookingBackend.Models;
@@ -16,17 +16,20 @@ namespace BusBookingBackend.Services
         private readonly IPasswordHasher<User> passwordHasher;
         private readonly JwtTokenService jwtTokenService;
         private readonly IConfiguration configuration;
+        private readonly INotificationService notifications;
 
         public UserService(
             UserRepository userRepository,
             IPasswordHasher<User> passwordHasher,
             JwtTokenService jwtTokenService,
-            IConfiguration configuration)
+            IConfiguration configuration,
+            INotificationService notifications)
         {
             this.userRepository = userRepository;
             this.passwordHasher = passwordHasher;
             this.jwtTokenService = jwtTokenService;
             this.configuration = configuration;
+            this.notifications = notifications;
         }
 
         public TokenPair? Login(UserLoginRequestDto request)
@@ -65,7 +68,8 @@ namespace BusBookingBackend.Services
             userRepository.UpdateUser(user);
         }
 
-        public string AddUser(UserRegisterRequestDto request)
+        // Now async (was AddUser) so the welcome email can be sent after the user is saved.
+        public async Task<string> AddUserAsync(UserRegisterRequestDto request)
         {
             var user = new User
             {
@@ -75,6 +79,10 @@ namespace BusBookingBackend.Services
 
             user.PasswordHash = passwordHasher.HashPassword(user, request.Password);
             userRepository.AddUser(user);
+
+            // Only reached when the user was saved. This call never throws,
+            // so an email problem cannot break registration.
+            await notifications.SendRegistrationAsync(user.Name, user.Email);
 
             return "User added successfully";
         }

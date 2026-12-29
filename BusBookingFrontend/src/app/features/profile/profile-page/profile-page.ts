@@ -3,8 +3,10 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { Booking } from '../../../core/models/booking.models';
 import { ProfileSummary } from '../../../core/models/profile.models';
 import { AuthService } from '../../../core/services/auth.service';
+import { BookingService, describeError } from '../../../core/services/booking.service';
 import { ProfileService, profileError } from '../../../core/services/profile.service';
 
 @Component({
@@ -16,14 +18,25 @@ import { ProfileService, profileError } from '../../../core/services/profile.ser
 export class ProfilePage implements OnInit {
   protected auth = inject(AuthService);
   private profileService = inject(ProfileService);
+  private bookingService = inject(BookingService);
   private router = inject(Router);
 
-  tab = signal<'overview' | 'settings'>('overview');
+  tab = signal<'overview' | 'bookings' | 'settings'>('overview');
 
   // overview
   summary = signal<ProfileSummary | null>(null);
   loading = signal(true);
   error = signal('');
+
+  // bookings tab (inside profile)
+  bookings = signal<Booking[]>([]);
+  bookingsLoading = signal(false);
+  bookingsLoaded = signal(false);
+  bookingsError = signal('');
+  confirmId = signal<number | null>(null);
+  cancellingId = signal<number | null>(null);
+  bookingNotice = signal('');
+  bookingActionError = signal('');
 
   // edit name
   nameInput = signal('');
@@ -69,6 +82,10 @@ export class ProfilePage implements OnInit {
       return;
     }
 
+    this.loadSummary();
+  }
+
+  private loadSummary() {
     this.profileService.getSummary().subscribe({
       next: (s) => {
         this.summary.set(s);
@@ -86,8 +103,63 @@ export class ProfilePage implements OnInit {
     });
   }
 
-  setTab(tab: 'overview' | 'settings') {
+  loadBookings(force = false) {
+    if (this.auth.isAdmin()) return;
+    if (this.bookingsLoaded() && !force) return;
+
+    this.bookingsLoading.set(true);
+    this.bookingsError.set('');
+
+    this.bookingService.getMine().subscribe({
+      next: (list) => {
+        this.bookings.set(list);
+        this.bookingsLoaded.set(true);
+        this.bookingsLoading.set(false);
+      },
+      error: (err: HttpErrorResponse) => {
+        if (err.status === 401) {
+          this.auth.clear();
+          this.router.navigate(['/login']);
+          return;
+        }
+        this.bookingsError.set(describeError(err));
+        this.bookingsLoading.set(false);
+      },
+    });
+  }
+
+  setTab(tab: 'overview' | 'bookings' | 'settings') {
     this.tab.set(tab);
+    this.confirmId.set(null);
+    if (tab === 'bookings') {
+      this.loadBookings();
+    }
+  }
+
+  canCancelBooking(b: Booking): boolean {
+    return b.status === 'Confirmed' && new Date(b.departureTime).getTime() > Date.now();
+  }
+
+  cancelBooking(b: Booking) {
+    this.cancellingId.set(b.id);
+    this.bookingNotice.set('');
+    this.bookingActionError.set('');
+
+    this.bookingService.cancel(b.id).subscribe({
+      next: (updated) => {
+        this.bookings.update((list) => list.map((x) => (x.id === updated.id ? updated : x)));
+        this.cancellingId.set(null);
+        this.confirmId.set(null);
+        this.bookingNotice.set(`Booking #${updated.id} was cancelled. Your seats are free again.`);
+        // Refresh stats, next trip, and recent bookings on the Overview tab.
+        this.loadSummary();
+      },
+      error: (err: HttpErrorResponse) => {
+        this.cancellingId.set(null);
+        this.confirmId.set(null);
+        this.bookingActionError.set(describeError(err));
+      },
+    });
   }
 
   saveName() {
@@ -107,7 +179,7 @@ export class ProfilePage implements OnInit {
     this.savingName.set(true);
     this.profileService.updateName(name).subscribe({
       next: (u) => {
-        this.auth.user.set(u);        // the navbar updates by itself
+        this.auth.user.set(u);
         this.nameMsg.set('Name updated.');
         this.savingName.set(false);
       },
@@ -161,7 +233,6 @@ export class ProfilePage implements OnInit {
     this.auth.logout();
   }
 
-  // Opens the search page already filled with this route (the search page restores "lastSearch").
   searchRoute(source: string, destination: string) {
     try {
       sessionStorage.setItem('lastSearch', JSON.stringify({ source, destination, date: '' }));

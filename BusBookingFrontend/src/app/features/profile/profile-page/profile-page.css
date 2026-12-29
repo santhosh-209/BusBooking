@@ -8,7 +8,7 @@
 .pf-cta { background: #fff; color: #1a73e8; padding: 10px 20px; border-radius: 8px; font-weight: 700; text-decoration: none; }
 .pf-cta.dark { background: #1a73e8; color: #fff; display: inline-block; }
 
-.pf-tabs { display: flex; gap: 6px; margin: 18px 0 4px; border-bottom: 1px solid var(--border); }
+.pf-tabs { display: flex; gap: 6px; margin: 18px 0 4px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
 .pf-tabs button { background: none; border: none; padding: 10px 16px; cursor: pointer; color: var(--muted); font-weight: 600; border-bottom: 3px solid transparent; }
 .pf-tabs button.active { color: var(--blue); border-bottom-color: var(--blue); }
 
@@ -22,12 +22,14 @@
 
 .pf-panel { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px; margin-top: 16px; }
 .pf-panel h2 { font-size: 1.1rem; margin: 0 0 10px; }
-.pf-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-.pf-head h2 { margin: 0 0 10px; }
+.pf-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; }
+.pf-head h2 { margin: 0; }
 .pf-muted { color: var(--muted); font-size: 0.9rem; }
 .pf-error { color: var(--red); margin-top: 16px; }
 .pf-bad { color: var(--red); }
 .pf-link { color: var(--blue); font-weight: 600; text-decoration: none; }
+.pf-link-btn { background: none; border: none; color: var(--blue); font-weight: 600; cursor: pointer; padding: 0; font-size: 0.9rem; }
+.pf-link-btn:hover { text-decoration: underline; }
 
 .pf-next { border-left: 5px solid var(--blue); }
 .pf-pill { background: #e8f0fe; color: var(--blue); padding: 4px 12px; border-radius: 999px; font-weight: 700; font-size: 0.85rem; }
@@ -41,10 +43,33 @@
 .pf-row:first-of-type { border-top: none; }
 .pf-row small { display: block; color: var(--muted); }
 .pf-right { text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.pf-row-actions { display: flex; gap: 10px; align-items: center; margin-top: 2px; }
+.pf-mini-link { font-size: 0.82rem; font-weight: 600; color: var(--blue); text-decoration: none; }
+.pf-mini-link:hover { text-decoration: underline; }
+.pf-mini-danger { background: none; border: none; padding: 0; font-size: 0.82rem; font-weight: 600; color: var(--red); cursor: pointer; }
+.pf-mini-danger:hover { text-decoration: underline; }
+.pf-mini-btn { background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 6px 12px; font-size: 0.85rem; font-weight: 600; cursor: pointer; }
+.pf-mini-btn:hover:not(:disabled) { border-color: var(--blue); color: var(--blue); }
+
 .pf-status { font-size: 0.75rem; font-weight: 700; padding: 2px 10px; border-radius: 999px; }
 .pf-status.up { background: #e8f0fe; color: var(--blue); }
 .pf-status.done { background: #e8f5e9; color: var(--green); }
 .pf-status.cancel { background: #fdecea; color: var(--red); }
+
+.pf-booking-card { border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-top: 12px; background: #fff; }
+.pf-booking-card.is-cancelled { opacity: 0.78; background: #fafbfc; }
+.pf-booking-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.pf-booking-top h3 { margin: 0; font-size: 1.15rem; }
+.pf-booking-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-top: 12px; }
+.pf-booking-facts small { display: block; color: var(--muted); font-size: 0.78rem; }
+.pf-seat-tag { background: #e8f0fe; color: var(--blue); border-radius: 999px; padding: 3px 10px; font-size: 0.82rem; font-weight: 600; }
+
+.pf-booking-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; }
+.pf-ask { font-size: 0.9rem; font-weight: 600; color: var(--red); }
+.pf-btn-secondary { background: #fff; color: #1f2937; border: 1px solid var(--border); border-radius: 8px; padding: 7px 14px; font-weight: 600; font-size: 0.88rem; text-decoration: none; cursor: pointer; }
+.pf-btn-outline-danger { background: #fff; color: var(--red); border: 1px solid var(--red); border-radius: 8px; padding: 7px 14px; font-weight: 600; font-size: 0.88rem; cursor: pointer; }
+.pf-btn-danger { background: var(--red); color: #fff; border: 1px solid var(--red); border-radius: 8px; padding: 7px 14px; font-weight: 600; font-size: 0.88rem; cursor: pointer; }
+.pf-btn-danger:disabled, .pf-btn-secondary:disabled { opacity: 0.6; cursor: not-allowed; }
 
 .pf-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .pf-chip { background: #fff; border: 1px solid var(--border); border-radius: 999px; padding: 6px 16px; cursor: pointer; }

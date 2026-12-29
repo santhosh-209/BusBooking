@@ -22,6 +22,7 @@
     <!-- ===== Tabs ===== -->
     <div class="pf-tabs" role="tablist">
       <button type="button" role="tab" [class.active]="tab() === 'overview'" (click)="setTab('overview')">Overview</button>
+      <button type="button" role="tab" [class.active]="tab() === 'bookings'" (click)="setTab('bookings')">My bookings</button>
       <button type="button" role="tab" [class.active]="tab() === 'settings'" (click)="setTab('settings')">Account settings</button>
     </div>
 
@@ -78,7 +79,10 @@
 
         <!-- ===== Recent bookings ===== -->
         <section class="pf-panel">
-          <div class="pf-head"><h2>Recent bookings</h2></div>
+          <div class="pf-head">
+            <h2>Recent bookings</h2>
+            <button type="button" class="pf-link-btn" (click)="setTab('bookings')">Manage all</button>
+          </div>
 
           @if (s.recentBookings.length === 0) {
             <p class="pf-muted">You have not booked any tickets yet.</p>
@@ -96,6 +100,12 @@
                       [class.up]="b.status === 'Upcoming'"
                       [class.done]="b.status === 'Completed'"
                       [class.cancel]="b.status === 'Cancelled'">{{ b.status }}</span>
+                <div class="pf-row-actions">
+                  <a class="pf-mini-link" [routerLink]="['/booking-confirmation', b.bookingId]">View ticket</a>
+                  @if (b.status === 'Upcoming') {
+                    <button type="button" class="pf-mini-danger" (click)="setTab('bookings')">Cancel</button>
+                  }
+                </div>
               </div>
             </div>
           }
@@ -116,6 +126,87 @@
           </section>
         }
       }
+    } @else if (tab() === 'bookings') {
+      <!-- ===== My bookings (inside profile) ===== -->
+      <section class="pf-panel">
+        <div class="pf-head">
+          <h2>My bookings</h2>
+          <button type="button" class="pf-mini-btn" [disabled]="bookingsLoading()" (click)="loadBookings(true)">
+            {{ bookingsLoading() ? 'Refreshing...' : 'Refresh' }}
+          </button>
+        </div>
+
+        @if (bookingNotice()) {
+          <div class="alert alert-success mt-2 mb-3" role="status">{{ bookingNotice() }}</div>
+        }
+        @if (bookingActionError()) {
+          <div class="alert alert-danger mt-2 mb-3" role="alert">{{ bookingActionError() }}</div>
+        }
+
+        @if (bookingsLoading()) {
+          <div class="pf-skeleton"></div>
+          <div class="pf-skeleton"></div>
+        } @else if (bookingsError()) {
+          <p class="pf-error">{{ bookingsError() }}</p>
+        } @else if (bookings().length === 0) {
+          <div class="pf-empty">
+            <p class="pf-muted">You have no bookings yet.</p>
+            <a class="pf-cta dark" routerLink="/search">Search buses</a>
+          </div>
+        } @else {
+          @for (b of bookings(); track b.id) {
+            <article class="pf-booking-card" [class.is-cancelled]="b.status === 'Cancelled'">
+              <div class="pf-booking-top">
+                <div>
+                  <h3>{{ b.source }} → {{ b.destination }}</h3>
+                  <p class="pf-muted mb-0">Booking #{{ b.id }}, bus {{ b.busNumber }} ({{ b.busType }})</p>
+                </div>
+                <span class="pf-status"
+                      [class.done]="b.status === 'Confirmed'"
+                      [class.cancel]="b.status === 'Cancelled'">{{ b.status }}</span>
+              </div>
+
+              <div class="pf-booking-facts">
+                <div><small>Departure</small><strong>{{ b.departureTime | date: 'EEE, dd MMM, hh:mm a' }}</strong></div>
+                <div><small>Arrival</small><strong>{{ b.arrivalTime | date: 'EEE, dd MMM, hh:mm a' }}</strong></div>
+                <div><small>Total</small><strong>{{ b.totalAmount | currency: 'INR' : 'symbol' : '1.0-0' }}</strong></div>
+              </div>
+
+              <div class="pf-seats">
+                @for (s of b.seats; track s.seatId) {
+                  <span class="pf-seat-tag">{{ s.seatNumber }}: {{ s.passengerName }}</span>
+                }
+              </div>
+
+              <div class="pf-booking-actions">
+                <a class="pf-btn-secondary" [routerLink]="['/booking-confirmation', b.id]">View ticket</a>
+
+                @if (canCancelBooking(b)) {
+                  @if (confirmId() === b.id) {
+                    <span class="pf-ask">Cancel this booking?</span>
+                    <button type="button"
+                            class="pf-btn-danger"
+                            [disabled]="cancellingId() === b.id"
+                            (click)="cancelBooking(b)">
+                      {{ cancellingId() === b.id ? 'Cancelling...' : 'Yes, cancel' }}
+                    </button>
+                    <button type="button"
+                            class="pf-btn-secondary"
+                            [disabled]="cancellingId() === b.id"
+                            (click)="confirmId.set(null)">
+                      Keep booking
+                    </button>
+                  } @else {
+                    <button type="button" class="pf-btn-outline-danger" (click)="confirmId.set(b.id)">
+                      Cancel booking
+                    </button>
+                  }
+                }
+              </div>
+            </article>
+          }
+        }
+      </section>
     } @else {
       <!-- ===== Settings ===== -->
       <section class="pf-panel">
